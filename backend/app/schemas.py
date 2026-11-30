@@ -165,27 +165,27 @@ CreativePlanType = Literal["image", "video_script"]
 
 
 class ImagePlanContent(BaseModel):
-    """SPEC 6.2：构图版式 / 核心文案 / 主打卖点 / 视觉呈现建议。"""
+    """SPEC 6.2：构图版式 / 核心文案 / 主打卖点 / 视觉呈现建议。字段必填且非空。"""
 
-    layout: str = ""
-    headline: str = ""
-    selling_point: str = ""
-    visual_suggestion: str = ""
+    layout: str = Field(min_length=1)
+    headline: str = Field(min_length=1)
+    selling_point: str = Field(min_length=1)
+    visual_suggestion: str = Field(min_length=1)
 
 
 class VideoShot(BaseModel):
-    """分镜：画面描述 + 口播台词。"""
+    """分镜：画面描述 + 口播台词。字段必填且非空。"""
 
-    scene: str = ""
-    line: str = ""
+    scene: str = Field(min_length=1)
+    line: str = Field(min_length=1)
 
 
 class VideoScriptContent(BaseModel):
-    """SPEC 6.3：开头 3 秒钩子 / 分镜列表 / 促单转化话术。"""
+    """SPEC 6.3：开头 3 秒钩子 / 分镜列表 / 促单转化话术。字段必填且非空。"""
 
-    hook: str = ""
-    shots: list[VideoShot] = []
-    cta: str = ""
+    hook: str = Field(min_length=1)
+    shots: list[VideoShot]
+    cta: str = Field(min_length=1)
 
 
 class CreativePlanGenerate(BaseModel):
