@@ -1,0 +1,87 @@
+"""M0 数据模型：店铺 / 商品 / SKU / 竞品。
+
+其余表（诊断、创意方案、素材任务、素材、投放建议、经营数据、复盘报告、
+sys_configs、platform_credentials）按 SPEC 第 13 节设计，在对应里程碑再落地，
+避免超前实现。
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+class Shop(Base):
+    __tablename__ = "shops"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    platform: Mapped[str] = mapped_column(String(32), nullable=False, default="其他")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    products: Mapped[list["Product"]] = relationship(
+        back_populates="shop", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class Product(Base):
+    __tablename__ = "products"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    shop_id: Mapped[int] = mapped_column(
+        ForeignKey("shops.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(64), nullable=False, default="未分类")
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("0"))
+    main_sku_note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # on_sale / paused
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="on_sale")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    shop: Mapped["Shop"] = relationship(back_populates="products")
+    skus: Mapped[list["SKU"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+    competitors: Mapped[list["Competitor"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class SKU(Base):
+    __tablename__ = "skus"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    spec_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    stock: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    stock_threshold: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("0"))
+
+    product: Mapped["Product"] = relationship(back_populates="skus")
+
+
+class Competitor(Base):
+    __tablename__ = "competitors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("0"))
+    selling_points: Mapped[str | None] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    product: Mapped["Product"] = relationship(back_populates="competitors")
