@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import random
 import time
+from datetime import datetime
 
-from app.models import Asset, Competitor, Diagnosis, Product
+from app.models import AdPlan, Asset, Competitor, CreativePlan, Diagnosis, MetricRecord, Product
 
 MOCK_DELAY_RANGE = (0.5, 1.0)
 
@@ -296,6 +297,208 @@ def generate_image_plans(product: Product, diagnosis: Diagnosis) -> list[dict]:
             },
         },
     ]
+
+
+def _fmt_money(value: float) -> str:
+    return f"¥{value:.2f}"
+
+
+def _fmt_pct(value: float) -> str:
+    return f"{value:.2f}%"
+
+
+def _comparison_row(metric: str, actual: float, target: float, formatter) -> dict:
+    if target > 0:
+        diff = (actual - target) / target * 100
+        return {
+            "metric": metric,
+            "target": formatter(target),
+            "actual": formatter(actual),
+            "diff": f"{diff:+.1f}%",
+            "status": "达标" if actual >= target else "未达标",
+        }
+    return {
+        "metric": metric,
+        "target": "—",
+        "actual": formatter(actual),
+        "diff": "—",
+        "status": "无目标",
+    }
+
+
+def generate_review_report(
+    product: Product,
+    metric: MetricRecord,
+    diagnosis: Diagnosis | None,
+    confirmed_plans: list[CreativePlan],
+    approved_assets: list[Asset],
+    ad_plans: list[AdPlan],
+) -> dict:
+    """生成 SPEC 6.4 五段经营复盘报告。
+
+    数据只来自当前商品：最新周期 MetricRecord + 最新诊断 + 已确认创意方案 +
+    已审核通过且未归档素材 + 已审批投放建议。MOCK 模板拼装。
+    """
+    time.sleep(random.uniform(*MOCK_DELAY_RANGE))
+
+    gmv = float(metric.gmv)
+    impressions = metric.impressions
+    clicks = metric.clicks
+    conversions = metric.conversions
+    ctr = float(metric.ctr)
+    cvr = float(metric.cvr)
+    roi = float(metric.roi)
+    target_gmv = float(metric.target_gmv)
+    target_ctr = float(metric.target_ctr)
+    target_cvr = float(metric.target_cvr)
+
+    points = _selling_points_of(diagnosis) if diagnosis is not None else []
+    if not points:
+        points = _split_note(product.main_sku_note) or [product.name]
+    main_point = points[0]
+    blockers = []
+    if diagnosis is not None:
+        blockers = [str(item).strip() for item in (diagnosis.conversion_blockers or []) if item]
+    blocker = blockers[0] if blockers else "详情页缺少可视化证据"
+
+    comparison = [
+        _comparison_row("GMV", gmv, target_gmv, _fmt_money),
+        _comparison_row("CTR", ctr, target_ctr, _fmt_pct),
+        _comparison_row("CVR", cvr, target_cvr, _fmt_pct),
+        {
+            "metric": "ROI",
+            "target": "—",
+            "actual": f"{roi:.2f}",
+            "diff": "—",
+            "status": "仅记录",
+        },
+    ]
+
+    ctr_note = (
+        f"CTR {_fmt_pct(ctr)} 高于目标 {_fmt_pct(target_ctr)}"
+        if target_ctr > 0 and ctr >= target_ctr
+        else f"CTR {_fmt_pct(ctr)} 未达目标 {_fmt_pct(target_ctr)}"
+    )
+    cvr_note = (
+        f"CVR {_fmt_pct(cvr)} 已达目标 {_fmt_pct(target_cvr)}，详情页承接有效"
+        if target_cvr > 0 and cvr >= target_cvr
+        else f"CVR {_fmt_pct(cvr)} 低于目标 {_fmt_pct(target_cvr)}，详情页承接不足（卡点：{blocker[:36]}）"
+    )
+    if target_gmv > 0:
+        gmv_diff = (gmv - target_gmv) / target_gmv * 100
+        gmv_note = f"周期 {metric.period_note} GMV {_fmt_money(gmv)}，目标 {_fmt_money(target_gmv)}，偏差 {gmv_diff:+.1f}%"
+    else:
+        gmv_diff = 0.0
+        gmv_note = f"周期 {metric.period_note} GMV {_fmt_money(gmv)}（未设置目标）"
+
+    attribution = (
+        f"{gmv_note}。{ctr_note}；{cvr_note}。"
+        f"曝光 {impressions} / 点击 {clicks} / 转化 {conversions}，ROI {roi:.2f}。"
+        f"结合诊断结论「{main_point}」与优化方向，本轮波动主要来自转化承接而非流量规模。"
+    )
+
+    action_items = []
+    if target_cvr > 0 and cvr < target_cvr:
+        action_items.append(
+            f"详情页承接优化：补充「{main_point}」的面料特写与上身实拍证据，"
+            f"优先解决卡点：{blocker[:40]}。"
+        )
+    if target_ctr > 0 and ctr >= target_ctr:
+        action_items.append(
+            f"素材扩量：CTR {_fmt_pct(ctr)} 已达标，对同方向素材组预算上浮 20%，"
+            f"并以小预算测试第二组主图。"
+        )
+    if target_gmv > 0 and gmv < target_gmv:
+        action_items.append(
+            f"目标补差：GMV 距目标差 {abs(gmv_diff):.1f}%，下一轮优先提升转化率，"
+            f"暂不盲目加大曝光。"
+        )
+    action_items.append(
+        f"将本轮结论（周期：{metric.period_note}）转入下一轮诊断，"
+        f"重点复核「{main_point}」卖点证据是否足够。"
+    )
+
+    approved_ad_plans = [plan for plan in ad_plans if plan.decision == "approved"]
+    rejected_ad_plans = [plan for plan in ad_plans if plan.decision == "rejected"]
+
+    return {
+        "generated_at": datetime.utcnow().isoformat(timespec="seconds"),
+        "overview": {
+            "product_name": product.name,
+            "category": product.category,
+            "price": _fmt_money(float(product.price)),
+            "main_sku": product.main_sku_note or "未填写",
+            "competitor_summary": "；".join(
+                f"{c.name}（{_fmt_money(float(c.price))}）" for c in product.competitors
+            )
+            or "暂无竞品录入",
+        },
+        "diagnosis_summary": {
+            "diagnosis_id": diagnosis.id if diagnosis is not None else None,
+            "audience": diagnosis.audience if diagnosis is not None else "暂无诊断",
+            "selling_points": points,
+            "blockers": blockers,
+            "price_competitiveness": (
+                (diagnosis.price_band_analysis or "").split("。")[0]
+                if diagnosis is not None
+                else "暂无价格带结论"
+            ),
+        },
+        "assets_summary": {
+            "image_plans": [
+                {"id": plan.id, "title": plan.title}
+                for plan in confirmed_plans
+                if plan.type == "image"
+            ],
+            "video_scripts": [
+                {"id": plan.id, "title": plan.title}
+                for plan in confirmed_plans
+                if plan.type == "video_script"
+            ],
+            "approved_assets": [
+                {"asset_id": asset.id, "url": asset.url, "tags": list(asset.tags or [])}
+                for asset in approved_assets
+            ],
+            "note": "仅统计已确认创意方案与已审核通过且未归档的素材",
+        },
+        "ad_experiment": {
+            "approved_count": len(approved_ad_plans),
+            "rejected_count": len(rejected_ad_plans),
+            "records": [
+                {
+                    "id": plan.id,
+                    "decision": plan.decision,
+                    "reviewer": plan.reviewer,
+                    "reviewed_at": plan.reviewed_at.isoformat(timespec="seconds")
+                    if plan.reviewed_at
+                    else None,
+                    "remark": plan.remark,
+                    "budget_note": plan.budget_note,
+                }
+                for plan in ad_plans
+            ],
+        },
+        "performance_review": {
+            "period_note": metric.period_note,
+            "metrics": {
+                "gmv": gmv,
+                "impressions": impressions,
+                "clicks": clicks,
+                "conversions": conversions,
+                "ctr": ctr,
+                "cvr": cvr,
+                "roi": roi,
+            },
+            "targets": {
+                "target_gmv": target_gmv,
+                "target_ctr": target_ctr,
+                "target_cvr": target_cvr,
+            },
+            "comparison": comparison,
+            "attribution": attribution,
+            "action_items": action_items,
+        },
+    }
 
 
 def generate_ad_plan(

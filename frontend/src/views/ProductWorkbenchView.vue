@@ -11,6 +11,7 @@ import CreativeWorkshop from '../components/CreativeWorkshop.vue'
 import DiagnosisBoard from '../components/DiagnosisBoard.vue'
 import ProductFormDialog from '../components/ProductFormDialog.vue'
 import ProductProfileCard from '../components/ProductProfileCard.vue'
+import ReviewPanel from '../components/ReviewPanel.vue'
 import SkuPanel from '../components/SkuPanel.vue'
 import { PRODUCT_STATUS_TEXT } from '../utils/format'
 
@@ -22,6 +23,12 @@ const product = ref<ProductDetail | null>(null)
 const shops = ref<Shop[]>([])
 const loading = ref(false)
 const editVisible = ref(false)
+// 复盘行动项转入诊断后，通过 key 强制重挂载诊断看板以刷新列表
+const diagnosisVersion = ref(0)
+
+function onDiagnosisCreated() {
+  diagnosisVersion.value += 1
+}
 
 async function loadProduct() {
   loading.value = true
@@ -91,7 +98,7 @@ onMounted(async () => {
 
     <el-card shadow="never">
       <template #header><span>A 区 · 智能诊断</span></template>
-      <DiagnosisBoard v-if="product" :product-id="product.id" />
+      <DiagnosisBoard v-if="product" :key="diagnosisVersion" :product-id="product.id" />
     </el-card>
 
     <el-card shadow="never">
@@ -109,12 +116,17 @@ onMounted(async () => {
       <AdPlanPanel v-if="product" :product-id="product.id" />
     </el-card>
 
+    <el-card shadow="never">
+      <template #header><span>C 区 · 经营回填与复盘</span></template>
+      <ReviewPanel v-if="product" :product-id="product.id" @diagnosis-created="onDiagnosisCreated" />
+    </el-card>
+
     <el-alert
       type="info"
       :closable="false"
       show-icon
       title="后续里程碑"
-      description="C 区下半（经营回填 / 复盘）在 M6 开放；批量导入在 M7 开放。"
+      description="批量导入与系统配置页在 M7 开放。"
     />
 
     <ProductFormDialog

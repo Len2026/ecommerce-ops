@@ -273,6 +273,102 @@ export interface AdPlanDecisionPayload {
   remark?: string | null
 }
 
+export interface MetricRecord {
+  id: number
+  product_id: number
+  period_note: string
+  gmv: number
+  impressions: number
+  clicks: number
+  conversions: number
+  ctr: number
+  cvr: number
+  roi: number
+  target_gmv: number
+  target_ctr: number
+  target_cvr: number
+  created_at: string
+}
+
+export interface MetricRecordPayload {
+  period_note: string
+  gmv: number
+  impressions: number
+  clicks: number
+  conversions: number
+  roi: number
+  target_gmv: number
+  target_ctr: number
+  target_cvr: number
+}
+
+export interface ComparisonRow {
+  metric: string
+  target: string
+  actual: string
+  diff: string
+  status: string
+}
+
+export interface ReviewReportContent {
+  generated_at?: string
+  overview: {
+    product_name: string
+    category: string
+    price: string
+    main_sku: string
+    competitor_summary: string
+  }
+  diagnosis_summary: {
+    diagnosis_id: number | null
+    audience: string
+    selling_points: string[]
+    blockers: string[]
+    price_competitiveness: string
+  }
+  assets_summary: {
+    image_plans: { id: number; title: string }[]
+    video_scripts: { id: number; title: string }[]
+    approved_assets: { asset_id: number; url: string; tags: string[] }[]
+    note?: string
+  }
+  ad_experiment: {
+    approved_count: number
+    rejected_count: number
+    records: {
+      id: number
+      decision: string
+      reviewer: string | null
+      reviewed_at: string | null
+      remark: string | null
+      budget_note: string
+    }[]
+  }
+  performance_review: {
+    period_note: string
+    metrics: {
+      gmv: number
+      impressions: number
+      clicks: number
+      conversions: number
+      ctr: number
+      cvr: number
+      roi: number
+    }
+    targets: { target_gmv: number; target_ctr: number; target_cvr: number }
+    comparison: ComparisonRow[]
+    attribution: string
+    action_items: string[]
+  }
+}
+
+export interface ReviewReport {
+  id: number
+  product_id: number
+  content: ReviewReportContent
+  created_at: string
+}
+
 export interface Overview {
   shop_total: number
   product_total: number
@@ -373,6 +469,25 @@ export const api = {
       request<AdPlan>(`/products/${productId}/ad-plans/generate`, { method: 'POST' }),
     decide: (id: number, payload: AdPlanDecisionPayload) =>
       request<AdPlan>(`/ad-plans/${id}/decision`, { method: 'POST', body: payload }),
+  },
+
+  metrics: {
+    list: (productId: number) => request<MetricRecord[]>(`/products/${productId}/metrics`),
+    create: (productId: number, payload: MetricRecordPayload) =>
+      request<MetricRecord>(`/products/${productId}/metrics`, { method: 'POST', body: payload }),
+    update: (id: number, payload: Partial<MetricRecordPayload>) =>
+      request<MetricRecord>(`/metrics/${id}`, { method: 'PUT', body: payload }),
+    remove: (id: number) => request<{ ok: boolean }>(`/metrics/${id}`, { method: 'DELETE' }),
+  },
+
+  reviewReports: {
+    list: (productId: number) =>
+      request<ReviewReport[]>(`/products/${productId}/review-reports`),
+    generate: (productId: number) =>
+      request<ReviewReport>(`/products/${productId}/review-reports/generate`, { method: 'POST' }),
+    detail: (id: number) => request<ReviewReport>(`/review-reports/${id}`),
+    toDiagnosis: (id: number) =>
+      request<Diagnosis>(`/review-reports/${id}/to-diagnosis`, { method: 'POST' }),
   },
 
   competitors: {

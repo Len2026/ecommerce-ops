@@ -283,6 +283,58 @@ class AdPlanDecision(BaseModel):
     remark: str | None = None
 
 
+# ---------- 经营数据 ----------
+class MetricRecordCreate(BaseModel):
+    """一条记录 = 一个周期汇总；ctr / cvr 由后端计算，roi 为回填项。"""
+
+    period_note: str = Field(min_length=1, max_length=64)
+    gmv: float = Field(default=0, ge=0)
+    impressions: int = Field(default=0, ge=0)
+    clicks: int = Field(default=0, ge=0)
+    conversions: int = Field(default=0, ge=0)
+    roi: float = Field(default=0, ge=0)
+    target_gmv: float = Field(default=0, ge=0)
+    target_ctr: float = Field(default=0, ge=0)
+    target_cvr: float = Field(default=0, ge=0)
+
+
+class MetricRecordUpdate(BaseModel):
+    period_note: str | None = Field(default=None, min_length=1, max_length=64)
+    gmv: float | None = Field(default=None, ge=0)
+    impressions: int | None = Field(default=None, ge=0)
+    clicks: int | None = Field(default=None, ge=0)
+    conversions: int | None = Field(default=None, ge=0)
+    roi: float | None = Field(default=None, ge=0)
+    target_gmv: float | None = Field(default=None, ge=0)
+    target_ctr: float | None = Field(default=None, ge=0)
+    target_cvr: float | None = Field(default=None, ge=0)
+
+
+class MetricRecordOut(BaseModel):
+    id: int
+    product_id: int
+    period_note: str
+    gmv: float
+    impressions: int
+    clicks: int
+    conversions: int
+    ctr: float
+    cvr: float
+    roi: float
+    target_gmv: float
+    target_ctr: float
+    target_cvr: float
+    created_at: datetime
+
+
+# ---------- 复盘报告 ----------
+class ReviewReportOut(BaseModel):
+    id: int
+    product_id: int
+    content: dict
+    created_at: datetime
+
+
 # ---------- 大盘 ----------
 class OverviewOut(BaseModel):
     shop_total: int

@@ -1,7 +1,6 @@
-"""数据模型：店铺 / 商品 / SKU / 竞品 / 诊断 / 创意方案 / 素材任务 / 素材 / 投放建议。
+"""数据模型：店铺 / 商品 / SKU / 竞品 / 诊断 / 创意方案 / 素材任务 / 素材 / 投放建议 / 经营数据 / 复盘报告。
 
-其余表（经营数据、复盘报告、sys_configs、platform_credentials）
-按 SPEC 第 13 节设计，在对应里程碑再落地，避免超前实现。
+其余表（sys_configs、platform_credentials）按 SPEC 第 13 节设计，在后续里程碑落地。
 """
 
 from __future__ import annotations
@@ -77,6 +76,12 @@ class Product(Base):
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
     ad_plans: Mapped[list["AdPlan"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+    metric_records: Mapped[list["MetricRecord"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+    review_reports: Mapped[list["ReviewReport"]] = relationship(
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
 
@@ -259,3 +264,52 @@ class AdPlan(Base):
     )
 
     product: Mapped["Product"] = relationship(back_populates="ad_plans")
+
+
+class MetricRecord(Base):
+    """经营数据：一条记录 = 一个周期汇总（如「近7天」），不按日拆分。
+
+    ctr / cvr 由后端依据 impressions / clicks / conversions 计算后落库，前端只读；
+    roi 为回填项（数据模型无投放消耗字段，无法由前四项推导）。
+    """
+
+    __tablename__ = "metric_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    period_note: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    gmv: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+    impressions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    clicks: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    conversions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 百分比数值，例如 2.35 表示 2.35%
+    ctr: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False, default=0)
+    cvr: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False, default=0)
+    roi: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False, default=0)
+    target_gmv: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+    target_ctr: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False, default=0)
+    target_cvr: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    product: Mapped["Product"] = relationship(back_populates="metric_records")
+
+
+class ReviewReport(Base):
+    """经营复盘报告：content 为 SPEC 6.4 五段结构（JSON）。"""
+
+    __tablename__ = "review_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    content: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    product: Mapped["Product"] = relationship(back_populates="review_reports")

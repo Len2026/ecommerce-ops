@@ -2,15 +2,28 @@
 
 from __future__ import annotations
 
-from app.models import AdPlan, Asset, AssetTask, CreativePlan, Diagnosis, Product, Shop, SKU
+from app.models import (
+    AdPlan,
+    Asset,
+    AssetTask,
+    CreativePlan,
+    Diagnosis,
+    MetricRecord,
+    Product,
+    ReviewReport,
+    Shop,
+    SKU,
+)
 from app.schemas import (
     AdPlanOut,
     AssetOut,
     AssetTaskOut,
     CreativePlanOut,
     DiagnosisOut,
+    MetricRecordOut,
     ProductDetailOut,
     ProductOut,
+    ReviewReportOut,
     SKUOut,
     ShopOut,
 )
@@ -124,6 +137,34 @@ def ad_plan_out(plan: AdPlan) -> AdPlanOut:
         reviewed_at=plan.reviewed_at,
         remark=plan.remark,
         created_at=plan.created_at,
+    )
+
+
+def metric_record_out(record: MetricRecord) -> MetricRecordOut:
+    return MetricRecordOut(
+        id=record.id,
+        product_id=record.product_id,
+        period_note=record.period_note,
+        gmv=float(record.gmv),
+        impressions=record.impressions,
+        clicks=record.clicks,
+        conversions=record.conversions,
+        ctr=float(record.ctr),
+        cvr=float(record.cvr),
+        roi=float(record.roi),
+        target_gmv=float(record.target_gmv),
+        target_ctr=float(record.target_ctr),
+        target_cvr=float(record.target_cvr),
+        created_at=record.created_at,
+    )
+
+
+def review_report_out(report: ReviewReport) -> ReviewReportOut:
+    return ReviewReportOut(
+        id=report.id,
+        product_id=report.product_id,
+        content=report.content or {},
+        created_at=report.created_at,
     )
 
 

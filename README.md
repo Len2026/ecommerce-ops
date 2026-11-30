@@ -1,6 +1,6 @@
-# 电商运营助手（M5 投放建议与人工审批）
+# 电商运营助手（M6 经营回填与闭环复盘）
 
-面向电商运营团队的单品经营工作台。当前进度：**M5 投放建议与人工审批**（建档 + Mock 诊断 + Mock 创意 + 异步素材任务 + 建议/审批留痕，未接真实大模型/生图/广告平台）。
+面向电商运营团队的单品经营工作台。当前进度：**M6 经营回填与闭环复盘**（建档 → 诊断 → 创意 → 素材任务 → 投放审批 → 经营回填 → 复盘转诊断闭环；全部 AI 为 Mock，未接真实模型/生图/广告平台）。
 
 - 需求精简施工图：`SPEC.md`（含第 13 节「决策记录」，冲突已拍板）
 - 里程碑清单：`TASKS.md`
@@ -93,6 +93,16 @@ npm run dev
 7. 顶栏切回「运营人员（operator）」→ 未审批建议只显示「仅运营主管（admin）可审批」，审批按钮隐藏。
 8. 红线自查：页面上只有建议与审批记录，没有任何「去投放 / 创建广告计划」入口。
 
+## M6 验证方法（TASKS.md 验收步骤）
+
+1. 打开防晒衣商品工作台 `/products/1`，滚到「C 区 · 经营回填与复盘」。
+2. 回填一条周期汇总数据（周期写「近7天」，GMV 520、曝光 20000、点击 900、转化 12、ROI 1.6、目标 GMV 600、目标 CTR 2、目标 CVR 2），保存。
+3. 表格出现该记录，**CTR / CVR 由后端计算**（4.50% / 1.33%），可编辑、可删除；一条记录就是一个周期，不会拆成 7 条。
+4. 点「生成复盘报告」→ 报告区渲染 Markdown，含五段：单品全景、诊断总结、已采纳视觉/内容资产、投放实验记录、经营复盘；其中「目标 vs 实际」为表格（GMV 未达标、CTR 达标、CVR 未达标）。
+5. 报告底部有行动项列表；点「行动项转入下一轮诊断」→ 提示新建的诊断草稿 id，A 区诊断看板自动刷新并切到新草稿，优化方向 = 行动项（来源留痕）。
+6. 再回填一条不同周期的数据并生成报告，报告下拉出现两个版本可切换。
+7. 接口侧：`POST /api/products/1/review-reports/generate`（无经营数据时返回 400 提示先回填）。
+
 ## 当前 API
 
 | 方法 | 路径 | 用途 |
@@ -131,8 +141,15 @@ npm run dev
 | POST | `/api/products/{id}/ad-plans/generate` | 生成投放建议（Mock，素材组合只取 approved 素材） |
 | GET | `/api/products/{id}/ad-plans` | 投放建议 + 审批记录列表（最新在前） |
 | POST | `/api/ad-plans/{id}/decision` | 确认采纳 / 驳回（驳回备注必填，重复审批 409） |
+| GET | `/api/products/{id}/metrics` | 经营数据列表（周期汇总，最新在前） |
+| POST | `/api/products/{id}/metrics` | 回填经营数据（CTR/CVR 后端计算） |
+| PUT / DELETE | `/api/metrics/{id}` | 更新（重算 CTR/CVR）/ 删除 |
+| POST | `/api/products/{id}/review-reports/generate` | 生成复盘报告（Mock，SPEC 6.4 五段） |
+| GET | `/api/products/{id}/review-reports` | 复盘报告列表（最新在前） |
+| GET | `/api/review-reports/{id}` | 复盘报告详情 |
+| POST | `/api/review-reports/{id}/to-diagnosis` | 行动项转入下一轮诊断（新建草稿） |
 
-## 前端页面（M5）
+## 前端页面（M6）
 
 - 全局顶栏：当前角色切换（运营人员 / 运营主管，localStorage 持久化）。
 - `/` 运营大盘：概览数字、店铺卡片（点击筛选）、商品搜索与状态过滤、库存预警列表、新建店铺/商品入口。
@@ -141,18 +158,20 @@ npm run dev
   - B 区上半：创意工场（主图方案 / 短视频脚本页签、卡片式在线编辑、保存 / 确认 / 归档，标注依据的诊断 id）。
   - B 区下半：素材任务（发起任务、时间线、状态标签、进度条、取消 / 重试、2 秒轮询）+ 素材库网格（审核通过/驳回、打标、归档/取消归档）。
   - C 区上半：投放建议卡（人群 / 出价 / 预算 / 已审核素材组合）+ 审批按钮 + 审批记录表；operator 角色隐藏审批按钮。
-- C 区下半（经营回填 / 复盘）在 M6 开放；批量导入页在 M7 开放。
+  - C 区下半：经营数据回填表单与周期表（编辑/删除）+ 复盘报告（Markdown 渲染、目标 vs 实际对比表、行动项转下一轮诊断）。
+- 批量导入页与系统配置页在 M7 开放。
 
 ## 已建表
 
-`shops`、`products`、`skus`、`competitors`、`diagnoses`、`creative_plans`、`asset_tasks`、`assets`、`ad_plans`。
+`shops`、`products`、`skus`、`competitors`、`diagnoses`、`creative_plans`、`asset_tasks`、`assets`、`ad_plans`、`metric_records`、`review_reports`。
 
-其余表（`metric_records`、`review_reports`、`sys_configs`、`platform_credentials`）按 SPEC 第 13 节设计，在后续里程碑落地。
+剩余表（`sys_configs`、`platform_credentials`）按 SPEC 第 13 节设计，在 M7 落地。
 
 ## Mock 与二期替换点
 
-- `backend/app/ai_service.py`：诊断、主图方案、短视频脚本、投放建议均以模板 + 当前商品/诊断/竞品/已审核素材真实字段拼装（每次延迟 0.5–1 秒），代码内标注 `MOCK`。创意生成严格使用该商品最新一条诊断，无诊断时接口返回 400；投放建议的素材组合只取 `review_status=approved` 且 `is_archived=false` 的素材。
+- `backend/app/ai_service.py`：诊断、主图方案、短视频脚本、投放建议、复盘报告均以模板 + 当前商品/诊断/竞品/已审核素材/经营数据真实字段拼装（每次延迟 0.5–1 秒），代码内标注 `MOCK`。创意生成严格使用该商品最新一条诊断，无诊断时接口返回 400；投放建议只取 `review_status=approved` 且 `is_archived=false` 的素材；复盘报告只取最新周期经营数据与已确认/已审批内容，无经营数据时返回 400。
 - `backend/app/task_runner.py`：进程内队列 + 工作线程 + 任务表，默认 2 并发；`pending -> running -> succeeded|failed|timeout|cancelled`；超时由后台扫描（每秒）+ 查询时惰性判断双重兜底；成功任务写入 `assets`（占位 SVG），不调任何外部生图/生视频接口。
+- 经营数据：一条记录 = 一个周期汇总；`ctr / cvr` 由后端按点击÷曝光、转化÷点击计算（百分比），`roi` 为回填值。
 - 投放模块只落库建议与审批记录（`reviewer / reviewed_at / decision / remark`），无任何外部广告平台调用、无扣费逻辑。
 - 二期替换点：只替换 `ai_service` 与 `task_runner` 内部实现（真实模型/真实任务队列），返回结构与表结构不变，前端不改。
 
