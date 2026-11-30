@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 
 import { api, type ProductDetail, type Shop } from '../api/client'
 import CompetitorPanel from '../components/CompetitorPanel.vue'
+import CreativeWorkshop from '../components/CreativeWorkshop.vue'
 import DiagnosisBoard from '../components/DiagnosisBoard.vue'
 import ProductFormDialog from '../components/ProductFormDialog.vue'
 import ProductProfileCard from '../components/ProductProfileCard.vue'
@@ -91,12 +92,17 @@ onMounted(async () => {
       <DiagnosisBoard v-if="product" :product-id="product.id" />
     </el-card>
 
+    <el-card shadow="never">
+      <template #header><span>B 区 · 创意方案与脚本</span></template>
+      <CreativeWorkshop v-if="product" :product-id="product.id" />
+    </el-card>
+
     <el-alert
       type="info"
       :closable="false"
       show-icon
       title="后续里程碑"
-      description="B 区（创意方案 / 素材任务 / 素材库）在 M3–M4 开放，C 区（投放建议 / 经营回填 / 复盘）在 M5–M6 开放。"
+      description="B 区下半（素材生成任务 / 素材库）在 M4 开放，C 区（投放建议 / 经营回填 / 复盘）在 M5–M6 开放。"
     />
 
     <ProductFormDialog

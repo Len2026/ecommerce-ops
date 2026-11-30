@@ -160,6 +160,55 @@ class DiagnosisUpdate(BaseModel):
     optimization_directions: list[str] | None = None
 
 
+# ---------- 创意方案 ----------
+CreativePlanType = Literal["image", "video_script"]
+
+
+class ImagePlanContent(BaseModel):
+    """SPEC 6.2：构图版式 / 核心文案 / 主打卖点 / 视觉呈现建议。"""
+
+    layout: str = ""
+    headline: str = ""
+    selling_point: str = ""
+    visual_suggestion: str = ""
+
+
+class VideoShot(BaseModel):
+    """分镜：画面描述 + 口播台词。"""
+
+    scene: str = ""
+    line: str = ""
+
+
+class VideoScriptContent(BaseModel):
+    """SPEC 6.3：开头 3 秒钩子 / 分镜列表 / 促单转化话术。"""
+
+    hook: str = ""
+    shots: list[VideoShot] = []
+    cta: str = ""
+
+
+class CreativePlanGenerate(BaseModel):
+    type: CreativePlanType
+
+
+class CreativePlanOut(BaseModel):
+    id: int
+    product_id: int
+    diagnosis_id: int | None = None
+    type: str
+    title: str
+    content: dict
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class CreativePlanUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=128)
+    content: dict | None = None
+
+
 # ---------- 大盘 ----------
 class OverviewOut(BaseModel):
     shop_total: int

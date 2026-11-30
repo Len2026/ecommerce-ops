@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
-from app.models import Diagnosis, Product, Shop, SKU
-from app.schemas import DiagnosisOut, ProductDetailOut, ProductOut, SKUOut, ShopOut
+from app.models import CreativePlan, Diagnosis, Product, Shop, SKU
+from app.schemas import (
+    CreativePlanOut,
+    DiagnosisOut,
+    ProductDetailOut,
+    ProductOut,
+    SKUOut,
+    ShopOut,
+)
 
 
 def shop_out(shop: Shop, product_count: int = 0) -> ShopOut:
@@ -55,6 +62,20 @@ def diagnosis_out(diagnosis: Diagnosis) -> DiagnosisOut:
         status=diagnosis.status,
         created_at=diagnosis.created_at,
         updated_at=diagnosis.updated_at,
+    )
+
+
+def creative_plan_out(plan: CreativePlan) -> CreativePlanOut:
+    return CreativePlanOut(
+        id=plan.id,
+        product_id=plan.product_id,
+        diagnosis_id=plan.diagnosis_id,
+        type=plan.type,
+        title=plan.title or "",
+        content=plan.content or {},
+        status=plan.status,
+        created_at=plan.created_at,
+        updated_at=plan.updated_at,
     )
 
 

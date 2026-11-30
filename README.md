@@ -1,6 +1,6 @@
-# 电商运营助手（M2 智能诊断）
+# 电商运营助手（M3 创意工场）
 
-面向电商运营团队的单品经营工作台。当前进度：**M2 智能诊断**（M1 建档闭环 + Mock 结构化诊断，未接真实大模型）。
+面向电商运营团队的单品经营工作台。当前进度：**M3 创意工场**（建档 + Mock 诊断 + Mock 主图方案/短视频脚本，未接真实大模型）。
 
 - 需求精简施工图：`SPEC.md`（含第 13 节「决策记录」，冲突已拍板）
 - 里程碑清单：`TASKS.md`
@@ -61,6 +61,16 @@ npm run dev
 5. 再点一次「生成诊断」，历史上方下拉出现两个版本，可切换查看与编辑（默认最新）。
 6. 接口自测：`curl -X POST http://127.0.0.1:8000/api/products/1/diagnoses/generate`，返回体含五块字段且 `status=draft`。
 
+## M3 验证方法（TASKS.md 验收步骤）
+
+1. 打开防晒衣商品工作台 `/products/1`，先在 A 区生成一份诊断（创意方案依赖最新诊断）。
+2. 滚到「B 区 · 创意方案与脚本」，默认为「主图方案」页签，点「生成主图方案」→ 出现 3 组方案。
+3. 每组含 构图版式 / 核心文案 / 主打卖点 / 视觉呈现建议 四个字段，且三组版式与标题互不相同；内容引用本商品与诊断结论（诊断 #id 显示在卡片右上角）。
+4. 切到「短视频脚本」→ 点「生成短视频脚本」→ 出现 3 套脚本，每套含开头 3 秒钩子、≥3 条分镜（画面描述 + 口播台词）、促单转化话术。
+5. 任改一套脚本的钩子、增删一条分镜，点「保存」，刷新页面后修改仍在。
+6. 点「确认」→ 状态「已确认」（会先保存当前编辑）；「归档」→ 状态「已归档」。
+7. 接口自测：`curl -X POST http://127.0.0.1:8000/api/products/1/creative-plans/generate -H "Content-Type: application/json" -d "{\"type\":\"image\"}"`，返回 3 条 `draft` 方案。
+
 ## 当前 API
 
 | 方法 | 路径 | 用途 |
@@ -83,22 +93,29 @@ npm run dev
 | GET / PUT | `/api/diagnoses/{id}` | 诊断详情 / 在线编辑保存 |
 | POST | `/api/diagnoses/{id}/confirm` | 确认诊断 |
 | POST | `/api/diagnoses/{id}/archive` | 归档诊断 |
+| POST | `/api/products/{id}/creative-plans/generate` | 生成创意方案（`type=image` / `video_script`，一次 ≥3 条） |
+| GET | `/api/products/{id}/creative-plans?type=` | 创意方案列表（最新在前，可按类型过滤） |
+| PUT | `/api/creative-plans/{id}` | 在线编辑标题与内容（按类型校验结构） |
+| POST | `/api/creative-plans/{id}/confirm` | 确认方案 |
+| POST | `/api/creative-plans/{id}/archive` | 归档方案 |
 
-## 前端页面（M2）
+## 前端页面（M3）
 
 - `/` 运营大盘：概览数字、店铺卡片（点击筛选）、商品搜索与状态过滤、库存预警列表、新建店铺/商品入口。
-- `/products/:id` 商品工作台：A 区档案（商品信息 + SKU 表格 + 库存预警标记 + 竞品对比表）+ 智能诊断看板（五块可编辑、保存、确认、归档、历史版本切换）。
-- B 区（创意/素材）与 C 区（投放/复盘）分别在 M3–M6 开放；批量导入页在 M7 开放。
+- `/products/:id` 商品工作台：
+  - A 区：档案（商品信息 + SKU + 竞品）+ 智能诊断看板（五块可编辑、保存、确认、归档、历史版本切换）。
+  - B 区上半：创意工场（主图方案 / 短视频脚本页签、卡片式在线编辑、保存 / 确认 / 归档，标注依据的诊断 id）。
+- B 区下半（素材任务 / 素材库）在 M4 开放，C 区（投放/复盘）在 M5–M6 开放；批量导入页在 M7 开放。
 
 ## 已建表
 
-`shops`、`products`、`skus`、`competitors`、`diagnoses`。
+`shops`、`products`、`skus`、`competitors`、`diagnoses`、`creative_plans`。
 
-其余表（`creative_plans`、`asset_tasks`、`assets`、`ad_plans`、`metric_records`、`review_reports`、`sys_configs`、`platform_credentials`）按 SPEC 第 13 节设计，在后续里程碑落地。
+其余表（`asset_tasks`、`assets`、`ad_plans`、`metric_records`、`review_reports`、`sys_configs`、`platform_credentials`）按 SPEC 第 13 节设计，在后续里程碑落地。
 
 ## Mock 与二期替换点
 
-诊断已由 `backend/app/ai_service.py` 提供 Mock：用模板 + 当前商品/竞品真实字段拼装结构化假数据（延迟 0.5–1 秒），代码内标注 `MOCK`。二期接真实大模型时只替换该模块内部实现，返回结构不变，前端与表结构均不动。
+`backend/app/ai_service.py` 提供全部 AI Mock：诊断、主图方案、短视频脚本均以模板 + 当前商品/诊断/竞品真实字段拼装（每次延迟 0.5–1 秒），代码内标注 `MOCK`。创意生成严格使用该商品最新一条诊断，无诊断时接口返回 400 并提示先生成诊断。二期接真实模型时只替换该模块内部实现，返回结构不变，前端与表结构均不动。
 
 ## 合规红线（任何里程碑适用）
 

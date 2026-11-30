@@ -1,6 +1,6 @@
-"""数据模型：店铺 / 商品 / SKU / 竞品 / 商品诊断。
+"""数据模型：店铺 / 商品 / SKU / 竞品 / 商品诊断 / 创意方案。
 
-其余表（创意方案、素材任务、素材、投放建议、经营数据、复盘报告、
+其余表（素材任务、素材、投放建议、经营数据、复盘报告、
 sys_configs、platform_credentials）按 SPEC 第 13 节设计，在对应里程碑再落地，
 避免超前实现。
 """
@@ -56,6 +56,9 @@ class Product(Base):
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
     diagnoses: Mapped[list["Diagnosis"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+    creative_plans: Mapped[list["CreativePlan"]] = relationship(
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
 
@@ -117,3 +120,32 @@ class Diagnosis(Base):
     )
 
     product: Mapped["Product"] = relationship(back_populates="diagnoses")
+
+
+class CreativePlan(Base):
+    """创意方案：一条记录 = 一组主图方案或一套视频脚本，内容全程可编辑。"""
+
+    __tablename__ = "creative_plans"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # 生成依据的诊断（留痕用，诊断删除后置空）
+    diagnosis_id: Mapped[int | None] = mapped_column(
+        ForeignKey("diagnoses.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    # image / video_script
+    type: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    content: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    # draft / confirmed / archived
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    product: Mapped["Product"] = relationship(back_populates="creative_plans")

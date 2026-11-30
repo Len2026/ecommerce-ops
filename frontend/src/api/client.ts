@@ -159,6 +159,44 @@ export interface DiagnosisPayload {
   optimization_directions: string[]
 }
 
+export interface ImagePlanContent {
+  layout: string
+  headline: string
+  selling_point: string
+  visual_suggestion: string
+}
+
+export interface VideoShot {
+  scene: string
+  line: string
+}
+
+export interface VideoScriptContent {
+  hook: string
+  shots: VideoShot[]
+  cta: string
+}
+
+export type CreativePlanType = 'image' | 'video_script'
+export type CreativePlanStatus = 'draft' | 'confirmed' | 'archived'
+
+export interface CreativePlan {
+  id: number
+  product_id: number
+  diagnosis_id: number | null
+  type: CreativePlanType
+  title: string
+  content: ImagePlanContent | VideoScriptContent
+  status: CreativePlanStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface CreativePlanPayload {
+  title?: string
+  content?: ImagePlanContent | VideoScriptContent
+}
+
 export interface Overview {
   shop_total: number
   product_total: number
@@ -219,6 +257,22 @@ export const api = {
       request<Diagnosis>(`/diagnoses/${id}`, { method: 'PUT', body: payload }),
     confirm: (id: number) => request<Diagnosis>(`/diagnoses/${id}/confirm`, { method: 'POST' }),
     archive: (id: number) => request<Diagnosis>(`/diagnoses/${id}/archive`, { method: 'POST' }),
+  },
+
+  creativePlans: {
+    list: (productId: number, type?: CreativePlanType) =>
+      request<CreativePlan[]>(`/products/${productId}/creative-plans`, { query: { type } }),
+    generate: (productId: number, type: CreativePlanType) =>
+      request<CreativePlan[]>(`/products/${productId}/creative-plans/generate`, {
+        method: 'POST',
+        body: { type },
+      }),
+    update: (id: number, payload: CreativePlanPayload) =>
+      request<CreativePlan>(`/creative-plans/${id}`, { method: 'PUT', body: payload }),
+    confirm: (id: number) =>
+      request<CreativePlan>(`/creative-plans/${id}/confirm`, { method: 'POST' }),
+    archive: (id: number) =>
+      request<CreativePlan>(`/creative-plans/${id}/archive`, { method: 'POST' }),
   },
 
   competitors: {

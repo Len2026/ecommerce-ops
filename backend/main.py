@@ -7,7 +7,16 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import competitors, dashboard, diagnoses, health, products, shops, skus
+from app.api import (
+    competitors,
+    creative_plans,
+    dashboard,
+    diagnoses,
+    health,
+    products,
+    shops,
+    skus,
+)
 from app.core.config import settings
 from app.db import SessionLocal, init_db
 from app.seed import seed_if_empty
@@ -45,6 +54,7 @@ app.include_router(products.router, prefix=settings.api_prefix)
 app.include_router(skus.router, prefix=settings.api_prefix)
 app.include_router(competitors.router, prefix=settings.api_prefix)
 app.include_router(diagnoses.router, prefix=settings.api_prefix)
+app.include_router(creative_plans.router, prefix=settings.api_prefix)
 
 
 @app.get("/", include_in_schema=False)

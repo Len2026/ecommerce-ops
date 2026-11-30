@@ -10,7 +10,7 @@ from __future__ import annotations
 import random
 import time
 
-from app.models import Competitor, Product
+from app.models import Competitor, Diagnosis, Product
 
 MOCK_DELAY_RANGE = (0.5, 1.0)
 
@@ -204,3 +204,183 @@ def generate_diagnosis(product: Product, competitors: list[Competitor]) -> dict:
         "conversion_blockers": conversion_blockers,
         "optimization_directions": optimization_directions,
     }
+
+
+def _selling_points_of(diagnosis: Diagnosis) -> list[str]:
+    rows = diagnosis.selling_point_matrix or []
+    points = [
+        str(row.get("selling_point", "")).strip()
+        for row in rows
+        if isinstance(row, dict)
+    ]
+    return [point for point in points if point]
+
+
+def _audience_brief(diagnosis: Diagnosis) -> str:
+    text = (diagnosis.audience or "").strip()
+    return text.split("，")[0] if text else "目标客群"
+
+
+def _context_of(product: Product, diagnosis: Diagnosis) -> dict:
+    """把商品 + 最新诊断提炼成生成创意所需的上下文。"""
+    skus = list(product.skus)
+    points = _selling_points_of(diagnosis) or _split_note(product.main_sku_note) or [product.name]
+    blockers = [str(item).strip() for item in (diagnosis.conversion_blockers or []) if item]
+    directions = [str(item).strip() for item in (diagnosis.optimization_directions or []) if item]
+    price_band = (diagnosis.price_band_analysis or "").strip()
+    return {
+        "price": float(product.price),
+        "main_point": points[0],
+        "second_point": points[1] if len(points) > 1 else points[0],
+        "audience": _audience_brief(diagnosis),
+        "blocker": blockers[0] if blockers else "详情页缺少可视化证据",
+        "direction": directions[0] if directions else f"聚焦「{points[0]}」单点打透",
+        "price_band": price_band.split("。")[0] if price_band else "",
+        "sku_count": len(skus),
+        "first_spec": skus[0].spec_name if skus else "标准款",
+    }
+
+
+def generate_image_plans(product: Product, diagnosis: Diagnosis) -> list[dict]:
+    """生成 ≥3 组差异化主图方案（SPEC 6.2）。"""
+    # MOCK：模板 + 商品/诊断字段拼装，二期替换为真实多模态模型调用
+    time.sleep(random.uniform(*MOCK_DELAY_RANGE))
+    ctx = _context_of(product, diagnosis)
+    price_text = _money(ctx["price"])
+    main_point = ctx["main_point"]
+    second_point = ctx["second_point"]
+    audience = ctx["audience"]
+    blocker = ctx["blocker"]
+    direction = ctx["direction"]
+    sku_count = ctx["sku_count"]
+    first_spec = ctx["first_spec"]
+
+    return [
+        {
+            "title": f"主图方案 A｜痛点对比式（主打 {main_point}）",
+            "content": {
+                "layout": "左右 1:1 分屏对比：左侧还原竞品闷汗/失效场景，右侧本品实测画面，中间斜切分隔并加对比标注",
+                "headline": f"{main_point}，对比见真章｜{product.name} {price_text}",
+                "selling_point": f"{main_point}（诊断卖点矩阵 Top1）",
+                "visual_suggestion": (
+                    f"户外强光实拍，模特身着「{first_spec}」；右下角贴价格锚点，"
+                    f"并针对卡点「{blocker[:40]}」补一张证据小图。执行方向：{direction[:50]}"
+                ),
+            },
+        },
+        {
+            "title": f"主图方案 B｜卖点信息图式（主打 {second_point}）",
+            "content": {
+                "layout": "上 2/3 产品平铺主体 + 下 1/3 三宫格卖点图标（材质 / 参数 / 使用场景），底部留白放利益点",
+                "headline": f"一张图看懂 {product.name}：{main_point} + {second_point}",
+                "selling_point": f"{second_point}（与 {main_point} 组合打透）",
+                "visual_suggestion": (
+                    f"浅灰渐变背景，三宫格分别放核心参数、面料特写与{audience}的使用场景；"
+                    "文案层级控制在 3 行内，适配手机端首屏。"
+                ),
+            },
+        },
+        {
+            "title": "主图方案 C｜模特场景 + 多规格展示",
+            "content": {
+                "layout": (
+                    f"全身竖构图，模特侧身展示主体，右下角规格色卡"
+                    f"（{sku_count} 个规格，如 {first_spec}）"
+                ),
+                "headline": f"{audience}的{product.category}首选｜{product.name} {price_text}",
+                "selling_point": f"多规格覆盖（{sku_count} 个 SKU）",
+                "visual_suggestion": (
+                    "自然光实拍 + 轻微补光，色卡标注可选规格，底部留白放促销利益点；"
+                    "同一模特连续三帧不同场景，形成系列感。"
+                ),
+            },
+        },
+    ]
+
+
+def generate_video_scripts(product: Product, diagnosis: Diagnosis) -> list[dict]:
+    """生成 ≥3 套差异化短视频脚本（SPEC 6.3）。"""
+    # MOCK：模板 + 商品/诊断字段拼装，二期替换为真实模型调用
+    time.sleep(random.uniform(*MOCK_DELAY_RANGE))
+    ctx = _context_of(product, diagnosis)
+    price_text = _money(ctx["price"])
+    price_line = ctx["price_band"] or f"本品售价 {price_text}，价格带待复核。"
+    main_point = ctx["main_point"]
+    second_point = ctx["second_point"]
+    audience = ctx["audience"]
+    blocker = ctx["blocker"]
+    sku_count = ctx["sku_count"]
+
+    return [
+        {
+            "title": "视频脚本 A｜痛点开场型（3 秒抓人）",
+            "content": {
+                "hook": f"前 3 秒：镜头怼近汗湿后背 + 字幕「{blocker[:24]}」",
+                "shots": [
+                    {
+                        "scene": "特写：闷热环境里衣物贴身、后背汗渍",
+                        "line": "夏天穿防晒衣，最怕又闷又黏。",
+                    },
+                    {
+                        "scene": f"手持 {product.name} 面料，对光拉伸展示透气纹理",
+                        "line": f"这件用的是{main_point}，透气和防晒一起解决。",
+                    },
+                    {
+                        "scene": "户外出街中景 + 参数特写叠加",
+                        "line": price_line,
+                    },
+                    {
+                        "scene": "左右分屏：竞品与本品同时吹风，面料起伏对比",
+                        "line": "同价位放一起对比，差距一眼能看出来。",
+                    },
+                ],
+                "cta": f"现在下单 {product.name}，{price_text} 到手，先试一件看体感。",
+            },
+        },
+        {
+            "title": "视频脚本 B｜测评实验型（可信度优先）",
+            "content": {
+                "hook": "前 3 秒：两张面料同时做透气实验，字幕「贵的这几十块差在哪？」",
+                "shots": [
+                    {
+                        "scene": "实验台：两张面料覆盖热水杯，玻璃罩起雾对比",
+                        "line": "先做透气测试，看谁先起雾。",
+                    },
+                    {
+                        "scene": f"面料特写 + 参数标注（{main_point}）",
+                        "line": f"本品主打{main_point}，参数直接摆出来。",
+                    },
+                    {
+                        "scene": f"{audience}真人上身，连续走动 30 秒",
+                        "line": "真人上身走一圈，看贴不贴身、闷不闷。",
+                    },
+                    {
+                        "scene": "对比结论字幕板 + 价格对照",
+                        "line": price_line,
+                    },
+                ],
+                "cta": f"想要{main_point}又要价格合适的，直接冲 {product.name}，{price_text} 先到先得。",
+            },
+        },
+        {
+            "title": "视频脚本 C｜场景种草型（冲转化）",
+            "content": {
+                "hook": f"前 3 秒：{audience}通勤出门，字幕「通勤 10 小时，后背还是干的」",
+                "shots": [
+                    {
+                        "scene": "清晨通勤：地铁口、阳光直射，模特抬手挡光",
+                        "line": "每天通勤两小时，防晒衣必须轻薄透气。",
+                    },
+                    {
+                        "scene": f"办公场景：脱下外套搭在椅背，展示{second_point}",
+                        "line": f"这件 {product.name}，{second_point}做得很实在。",
+                    },
+                    {
+                        "scene": "傍晚户外：逆光走动，衣摆飘动 + 规格色卡快切",
+                        "line": f"{sku_count} 个规格可选，通勤和户外都能穿。",
+                    },
+                ],
+                "cta": f"链接在下方，{price_text} 入手，不合适随时退。",
+            },
+        },
+    ]
