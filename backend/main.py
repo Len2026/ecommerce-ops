@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    assets,
     competitors,
     creative_plans,
     dashboard,
@@ -20,6 +21,7 @@ from app.api import (
 from app.core.config import settings
 from app.db import SessionLocal, init_db
 from app.seed import seed_if_empty
+from app.task_runner import enqueue, recover_tasks, start_runner, stop_runner
 
 
 @asynccontextmanager
@@ -27,9 +29,16 @@ async def lifespan(_: FastAPI):
     init_db()
     with SessionLocal() as db:
         created = seed_if_empty(db)
+        pending_ids = recover_tasks(db)
     if created:
         print("[seed] 已写入防晒衣示例数据")
-    yield
+    for task_id in pending_ids:
+        enqueue(task_id)
+    start_runner()
+    try:
+        yield
+    finally:
+        stop_runner()
 
 
 app = FastAPI(
@@ -55,6 +64,7 @@ app.include_router(skus.router, prefix=settings.api_prefix)
 app.include_router(competitors.router, prefix=settings.api_prefix)
 app.include_router(diagnoses.router, prefix=settings.api_prefix)
 app.include_router(creative_plans.router, prefix=settings.api_prefix)
+app.include_router(assets.router, prefix=settings.api_prefix)
 
 
 @app.get("/", include_in_schema=False)

@@ -4,10 +4,10 @@
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
-type QueryValue = string | number | undefined
+type QueryValue = string | number | boolean | undefined
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   query?: Record<string, QueryValue>
 }
@@ -197,6 +197,54 @@ export interface CreativePlanPayload {
   content?: ImagePlanContent | VideoScriptContent
 }
 
+export type AssetTaskType = 'image' | 'video'
+export type AssetTaskStatus =
+  | 'pending'
+  | 'running'
+  | 'succeeded'
+  | 'failed'
+  | 'timeout'
+  | 'cancelled'
+export type ReviewStatus = 'pending' | 'approved' | 'rejected'
+
+export interface AssetTask {
+  id: number
+  product_id: number
+  plan_id: number | null
+  type: AssetTaskType
+  status: AssetTaskStatus
+  progress: number
+  result_url: string | null
+  error: string | null
+  retry_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface AssetTaskPayload {
+  type: AssetTaskType
+  plan_id?: number | null
+  force_fail?: boolean
+  force_timeout?: boolean
+}
+
+export interface Asset {
+  id: number
+  product_id: number
+  task_id: number
+  url: string
+  tags: string[]
+  review_status: ReviewStatus
+  is_archived: boolean
+  created_at: string
+}
+
+export interface AssetUpdatePayload {
+  tags?: string[]
+  review_status?: ReviewStatus
+  is_archived?: boolean
+}
+
 export interface Overview {
   shop_total: number
   product_total: number
@@ -273,6 +321,22 @@ export const api = {
       request<CreativePlan>(`/creative-plans/${id}/confirm`, { method: 'POST' }),
     archive: (id: number) =>
       request<CreativePlan>(`/creative-plans/${id}/archive`, { method: 'POST' }),
+  },
+
+  assetTasks: {
+    list: (productId: number) => request<AssetTask[]>(`/products/${productId}/asset-tasks`),
+    create: (productId: number, payload: AssetTaskPayload) =>
+      request<AssetTask>(`/products/${productId}/asset-tasks`, { method: 'POST', body: payload }),
+    detail: (id: number) => request<AssetTask>(`/asset-tasks/${id}`),
+    cancel: (id: number) => request<AssetTask>(`/asset-tasks/${id}/cancel`, { method: 'POST' }),
+    retry: (id: number) => request<AssetTask>(`/asset-tasks/${id}/retry`, { method: 'POST' }),
+  },
+
+  assets: {
+    list: (productId: number, params: { review_status?: ReviewStatus; archived?: boolean } = {}) =>
+      request<Asset[]>(`/products/${productId}/assets`, { query: params }),
+    update: (id: number, payload: AssetUpdatePayload) =>
+      request<Asset>(`/assets/${id}`, { method: 'PATCH', body: payload }),
   },
 
   competitors: {

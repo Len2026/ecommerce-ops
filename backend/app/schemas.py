@@ -209,6 +209,51 @@ class CreativePlanUpdate(BaseModel):
     content: dict | None = None
 
 
+# ---------- 素材任务与素材 ----------
+AssetTaskType = Literal["image", "video"]
+AssetTaskStatus = Literal["pending", "running", "succeeded", "failed", "timeout", "cancelled"]
+ReviewStatus = Literal["pending", "approved", "rejected"]
+
+
+class AssetTaskCreate(BaseModel):
+    type: AssetTaskType
+    plan_id: int | None = None
+    # 演示开关：Mock 失败 / Mock 超时（重试时自动清除）
+    force_fail: bool = False
+    force_timeout: bool = False
+
+
+class AssetTaskOut(BaseModel):
+    id: int
+    product_id: int
+    plan_id: int | None = None
+    type: str
+    status: str
+    progress: int
+    result_url: str | None = None
+    error: str | None = None
+    retry_count: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssetUpdate(BaseModel):
+    tags: list[str] | None = None
+    review_status: ReviewStatus | None = None
+    is_archived: bool | None = None
+
+
+class AssetOut(BaseModel):
+    id: int
+    product_id: int
+    task_id: int
+    url: str
+    tags: list[str]
+    review_status: str
+    is_archived: bool
+    created_at: datetime
+
+
 # ---------- 大盘 ----------
 class OverviewOut(BaseModel):
     shop_total: int

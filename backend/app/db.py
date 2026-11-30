@@ -14,7 +14,11 @@ class Base(DeclarativeBase):
     pass
 
 
-_connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
+_connect_args = (
+    {"check_same_thread": False, "timeout": 15}
+    if settings.database_url.startswith("sqlite")
+    else {}
+)
 
 engine = create_engine(settings.database_url, connect_args=_connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
@@ -23,9 +27,11 @@ if settings.database_url.startswith("sqlite"):
 
     @event.listens_for(engine, "connect")
     def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
-        """SQLite 默认不校验外键，这里显式打开，保证跨表一致性。"""
+        """SQLite 默认不校验外键；同时开启 WAL 以支撑后台线程读写。"""
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
         cursor.close()
 
 

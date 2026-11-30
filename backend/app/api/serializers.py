@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from app.models import CreativePlan, Diagnosis, Product, Shop, SKU
+from app.models import Asset, AssetTask, CreativePlan, Diagnosis, Product, Shop, SKU
 from app.schemas import (
+    AssetOut,
+    AssetTaskOut,
     CreativePlanOut,
     DiagnosisOut,
     ProductDetailOut,
@@ -76,6 +78,35 @@ def creative_plan_out(plan: CreativePlan) -> CreativePlanOut:
         status=plan.status,
         created_at=plan.created_at,
         updated_at=plan.updated_at,
+    )
+
+
+def asset_task_out(task: AssetTask) -> AssetTaskOut:
+    return AssetTaskOut(
+        id=task.id,
+        product_id=task.product_id,
+        plan_id=task.plan_id,
+        type=task.type,
+        status=task.status,
+        progress=task.progress,
+        result_url=task.result_url,
+        error=task.error,
+        retry_count=task.retry_count,
+        created_at=task.created_at,
+        updated_at=task.updated_at,
+    )
+
+
+def asset_out(asset: Asset) -> AssetOut:
+    return AssetOut(
+        id=asset.id,
+        product_id=asset.product_id,
+        task_id=asset.task_id,
+        url=asset.url,
+        tags=list(asset.tags or []),
+        review_status=asset.review_status,
+        is_archived=asset.is_archived,
+        created_at=asset.created_at,
     )
 
 

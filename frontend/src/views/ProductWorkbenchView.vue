@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import { api, type ProductDetail, type Shop } from '../api/client'
+import AssetWorkshop from '../components/AssetWorkshop.vue'
 import CompetitorPanel from '../components/CompetitorPanel.vue'
 import CreativeWorkshop from '../components/CreativeWorkshop.vue'
 import DiagnosisBoard from '../components/DiagnosisBoard.vue'
@@ -97,12 +98,17 @@ onMounted(async () => {
       <CreativeWorkshop v-if="product" :product-id="product.id" />
     </el-card>
 
+    <el-card shadow="never">
+      <template #header><span>B 区 · 素材任务与素材库</span></template>
+      <AssetWorkshop v-if="product" :product-id="product.id" />
+    </el-card>
+
     <el-alert
       type="info"
       :closable="false"
       show-icon
       title="后续里程碑"
-      description="B 区下半（素材生成任务 / 素材库）在 M4 开放，C 区（投放建议 / 经营回填 / 复盘）在 M5–M6 开放。"
+      description="C 区（投放建议 / 经营回填 / 复盘）在 M5–M6 开放；批量导入在 M7 开放。"
     />
 
     <ProductFormDialog

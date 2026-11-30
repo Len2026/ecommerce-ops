@@ -1,8 +1,7 @@
-"""数据模型：店铺 / 商品 / SKU / 竞品 / 商品诊断 / 创意方案。
+"""数据模型：店铺 / 商品 / SKU / 竞品 / 商品诊断 / 创意方案 / 素材任务 / 素材。
 
-其余表（素材任务、素材、投放建议、经营数据、复盘报告、
-sys_configs、platform_credentials）按 SPEC 第 13 节设计，在对应里程碑再落地，
-避免超前实现。
+其余表（投放建议、经营数据、复盘报告、sys_configs、platform_credentials）
+按 SPEC 第 13 节设计，在对应里程碑再落地，避免超前实现。
 """
 
 from __future__ import annotations
@@ -10,7 +9,17 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -59,6 +68,12 @@ class Product(Base):
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
     creative_plans: Mapped[list["CreativePlan"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+    asset_tasks: Mapped[list["AssetTask"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+    assets: Mapped[list["Asset"]] = relationship(
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
 
@@ -149,3 +164,65 @@ class CreativePlan(Base):
     )
 
     product: Mapped["Product"] = relationship(back_populates="creative_plans")
+
+
+class AssetTask(Base):
+    """素材生成任务：状态机 pending -> running -> succeeded|failed|timeout|cancelled。"""
+
+    __tablename__ = "asset_tasks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    plan_id: Mapped[int | None] = mapped_column(
+        ForeignKey("creative_plans.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    # image / video
+    type: Mapped[str] = mapped_column(String(8), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending", index=True)
+    progress: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    result_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 演示开关：Mock 失败 / Mock 超时，重试时自动清除
+    force_fail: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    force_timeout: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    product: Mapped["Product"] = relationship(back_populates="asset_tasks")
+    assets: Mapped[list["Asset"]] = relationship(
+        back_populates="task", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class Asset(Base):
+    """素材：审核状态与归档分离（归档用 is_archived，不覆盖 review_status）。"""
+
+    __tablename__ = "assets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_id: Mapped[int] = mapped_column(
+        ForeignKey("asset_tasks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    url: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    tags: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    # pending / approved / rejected
+    review_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending", index=True
+    )
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    product: Mapped["Product"] = relationship(back_populates="assets")
+    task: Mapped["AssetTask"] = relationship(back_populates="assets")
