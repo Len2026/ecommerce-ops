@@ -110,16 +110,47 @@ def generate_diagnosis(product: Product, competitors: list[Competitor]) -> dict:
         )
 
     if competitors and average_price:
-        selling_point_matrix.append(
-            {
-                "selling_point": "价格性价比",
-                "evidence": f"售价 {_money(price)}，较竞品均价 {_money(average_price)} 低 {abs(diff_pct):.1f}%。",
-                "vs_competitor": (
-                    f"直接对标「{', '.join(c.name for c in competitors)}」的价格带，"
-                    "适合作为测款期的转化钩子。"
-                ),
-            }
-        )
+        competitor_name_text = "、".join(c.name for c in competitors)
+        if diff_pct < 0:
+            selling_point_matrix.append(
+                {
+                    "selling_point": "价格性价比",
+                    "evidence": (
+                        f"售价 {_money(price)}，较竞品均价 {_money(average_price)} "
+                        f"低 {abs(diff_pct):.1f}%。"
+                    ),
+                    "vs_competitor": (
+                        f"直接对标「{competitor_name_text}」的价格带，适合作为测款期的转化钩子。"
+                    ),
+                }
+            )
+        elif diff_pct > 0:
+            selling_point_matrix.append(
+                {
+                    "selling_point": "价格定位（偏高）",
+                    "evidence": (
+                        f"售价 {_money(price)}，较竞品均价 {_money(average_price)} "
+                        f"高 {diff_pct:.1f}%，需用材质与功能证据支撑溢价。"
+                    ),
+                    "vs_competitor": (
+                        f"对标「{competitor_name_text}」处于价格带高位，"
+                        "应强调价值差异而非宣称价格优势。"
+                    ),
+                }
+            )
+        else:
+            selling_point_matrix.append(
+                {
+                    "selling_point": "价格持平",
+                    "evidence": (
+                        f"售价 {_money(price)}，与竞品均价 {_money(average_price)} 持平，"
+                        "价格不构成差异点。"
+                    ),
+                    "vs_competitor": (
+                        f"与「{competitor_name_text}」同价，需靠卖点与内容表达拉开差异。"
+                    ),
+                }
+            )
 
     # 4. 转化卡点
     conversion_blockers: list[str] = []
