@@ -254,6 +254,35 @@ class AssetOut(BaseModel):
     created_at: datetime
 
 
+# ---------- 投放建议 ----------
+class MaterialComboItem(BaseModel):
+    """素材组合项：只允许引用该商品 review_status=approved 的素材。"""
+
+    asset_id: int
+    url: str
+    role: str
+
+
+class AdPlanOut(BaseModel):
+    id: int
+    product_id: int
+    audience: str
+    bid_strategy: str
+    budget_note: str
+    material_combo: list[MaterialComboItem]
+    decision: str
+    reviewer: str | None = None
+    reviewed_at: datetime | None = None
+    remark: str | None = None
+    created_at: datetime
+
+
+class AdPlanDecision(BaseModel):
+    decision: Literal["approved", "rejected"]
+    reviewer: str = Field(min_length=1, max_length=32)
+    remark: str | None = None
+
+
 # ---------- 大盘 ----------
 class OverviewOut(BaseModel):
     shop_total: int

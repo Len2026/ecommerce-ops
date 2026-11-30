@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import { api, type ProductDetail, type Shop } from '../api/client'
+import AdPlanPanel from '../components/AdPlanPanel.vue'
 import AssetWorkshop from '../components/AssetWorkshop.vue'
 import CompetitorPanel from '../components/CompetitorPanel.vue'
 import CreativeWorkshop from '../components/CreativeWorkshop.vue'
@@ -103,12 +104,17 @@ onMounted(async () => {
       <AssetWorkshop v-if="product" :product-id="product.id" />
     </el-card>
 
+    <el-card shadow="never">
+      <template #header><span>C 区 · 投放建议与审批</span></template>
+      <AdPlanPanel v-if="product" :product-id="product.id" />
+    </el-card>
+
     <el-alert
       type="info"
       :closable="false"
       show-icon
       title="后续里程碑"
-      description="C 区（投放建议 / 经营回填 / 复盘）在 M5–M6 开放；批量导入在 M7 开放。"
+      description="C 区下半（经营回填 / 复盘）在 M6 开放；批量导入在 M7 开放。"
     />
 
     <ProductFormDialog

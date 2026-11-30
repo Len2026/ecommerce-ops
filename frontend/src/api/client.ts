@@ -245,6 +245,34 @@ export interface AssetUpdatePayload {
   is_archived?: boolean
 }
 
+export type AdDecision = 'pending' | 'approved' | 'rejected'
+
+export interface MaterialComboItem {
+  asset_id: number
+  url: string
+  role: string
+}
+
+export interface AdPlan {
+  id: number
+  product_id: number
+  audience: string
+  bid_strategy: string
+  budget_note: string
+  material_combo: MaterialComboItem[]
+  decision: AdDecision
+  reviewer: string | null
+  reviewed_at: string | null
+  remark: string | null
+  created_at: string
+}
+
+export interface AdPlanDecisionPayload {
+  decision: 'approved' | 'rejected'
+  reviewer: string
+  remark?: string | null
+}
+
 export interface Overview {
   shop_total: number
   product_total: number
@@ -337,6 +365,14 @@ export const api = {
       request<Asset[]>(`/products/${productId}/assets`, { query: params }),
     update: (id: number, payload: AssetUpdatePayload) =>
       request<Asset>(`/assets/${id}`, { method: 'PATCH', body: payload }),
+  },
+
+  adPlans: {
+    list: (productId: number) => request<AdPlan[]>(`/products/${productId}/ad-plans`),
+    generate: (productId: number) =>
+      request<AdPlan>(`/products/${productId}/ad-plans/generate`, { method: 'POST' }),
+    decide: (id: number, payload: AdPlanDecisionPayload) =>
+      request<AdPlan>(`/ad-plans/${id}/decision`, { method: 'POST', body: payload }),
   },
 
   competitors: {

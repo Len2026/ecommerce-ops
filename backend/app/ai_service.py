@@ -10,7 +10,7 @@ from __future__ import annotations
 import random
 import time
 
-from app.models import Competitor, Diagnosis, Product
+from app.models import Asset, Competitor, Diagnosis, Product
 
 MOCK_DELAY_RANGE = (0.5, 1.0)
 
@@ -296,6 +296,74 @@ def generate_image_plans(product: Product, diagnosis: Diagnosis) -> list[dict]:
             },
         },
     ]
+
+
+def generate_ad_plan(
+    product: Product,
+    diagnosis: Diagnosis | None,
+    approved_assets: list[Asset],
+) -> dict:
+    """生成投放建议（人群 / 出价 / 预算 / 素材组合）。
+
+    红线：只产出运营决策参考文本，不调用任何外部广告平台接口、不做扣费。
+    素材组合只允许来自 review_status=approved 的素材（由调用方保证）。
+    """
+    # MOCK：模板 + 商品/诊断/已审核素材字段拼装
+    time.sleep(random.uniform(*MOCK_DELAY_RANGE))
+
+    price = float(product.price)
+    points = (
+        _selling_points_of(diagnosis)
+        if diagnosis is not None
+        else _split_note(product.main_sku_note) or [product.name]
+    )
+    main_point = points[0]
+    audience_brief = (
+        _audience_brief(diagnosis) if diagnosis is not None else f"{product.category}目标客群"
+    )
+    price_band = ""
+    blockers: list[str] = []
+    if diagnosis is not None:
+        price_band = (diagnosis.price_band_analysis or "").split("。")[0]
+        blockers = [str(item).strip() for item in (diagnosis.conversion_blockers or []) if item]
+    blocker = blockers[0] if blockers else "详情页缺少可视化证据"
+
+    audience = (
+        f"定向：{audience_brief}；兴趣标签：{product.category}、{main_point}；"
+        f"行为定向：近 30 天搜索/收藏同类目未下单人群；"
+        f"排除：近 7 天已购、低活跃人群。核心说服点围绕「{main_point}」，"
+        f"对应卡点「{blocker[:30]}」用素材证据化解。"
+    )
+
+    bid_strategy = (
+        f"小预算测试：优先 OCPM 成交出价，初始出价 {price * 0.08:.2f} 元（约客单价 8%）；"
+        f"CTR ≥ 2% 的素材组出价上浮 10%，连续 2 天 ROI < 1.2 的素材组关停。"
+        + (f"价格参考：{price_band}" if price_band else "")
+    )
+
+    total_budget = price * 4
+    budget_note = (
+        f"7 天测试期，总预算 {total_budget:.0f} 元（约 4 件客单价），日预算 {total_budget / 7:.0f} 元；"
+        f"目标 GMV {price * 8:.0f} 元、ROI ≥ 2.0；单素材组消耗超过日预算 40% 且无转化即暂停。"
+    )
+    if not approved_assets:
+        budget_note += "当前无已审核通过素材，建议先完成素材审核再用本建议投放。"
+
+    material_combo: list[dict] = []
+    for asset in approved_assets[:3]:
+        task_type = asset.task.type if asset.task else "image"
+        if task_type == "video_script":
+            role = "视频素材"
+        else:
+            role = "主图" if not any(item["role"] == "主图" for item in material_combo) else "辅图"
+        material_combo.append({"asset_id": asset.id, "url": asset.url, "role": role})
+
+    return {
+        "audience": audience,
+        "bid_strategy": bid_strategy,
+        "budget_note": budget_note,
+        "material_combo": material_combo,
+    }
 
 
 def generate_video_scripts(product: Product, diagnosis: Diagnosis) -> list[dict]:

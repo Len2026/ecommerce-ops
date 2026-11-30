@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from app.models import Asset, AssetTask, CreativePlan, Diagnosis, Product, Shop, SKU
+from app.models import AdPlan, Asset, AssetTask, CreativePlan, Diagnosis, Product, Shop, SKU
 from app.schemas import (
+    AdPlanOut,
     AssetOut,
     AssetTaskOut,
     CreativePlanOut,
@@ -107,6 +108,22 @@ def asset_out(asset: Asset) -> AssetOut:
         review_status=asset.review_status,
         is_archived=asset.is_archived,
         created_at=asset.created_at,
+    )
+
+
+def ad_plan_out(plan: AdPlan) -> AdPlanOut:
+    return AdPlanOut(
+        id=plan.id,
+        product_id=plan.product_id,
+        audience=plan.audience or "",
+        bid_strategy=plan.bid_strategy or "",
+        budget_note=plan.budget_note or "",
+        material_combo=list(plan.material_combo or []),
+        decision=plan.decision,
+        reviewer=plan.reviewer,
+        reviewed_at=plan.reviewed_at,
+        remark=plan.remark,
+        created_at=plan.created_at,
     )
 
 

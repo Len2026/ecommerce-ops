@@ -1,6 +1,6 @@
-# 电商运营助手（M4 素材任务与素材库）
+# 电商运营助手（M5 投放建议与人工审批）
 
-面向电商运营团队的单品经营工作台。当前进度：**M4 素材任务与素材库**（建档 + Mock 诊断 + Mock 创意方案 + 进程内异步素材任务，未接真实大模型/生图服务）。
+面向电商运营团队的单品经营工作台。当前进度：**M5 投放建议与人工审批**（建档 + Mock 诊断 + Mock 创意 + 异步素材任务 + 建议/审批留痕，未接真实大模型/生图/广告平台）。
 
 - 需求精简施工图：`SPEC.md`（含第 13 节「决策记录」，冲突已拍板）
 - 里程碑清单：`TASKS.md`
@@ -82,6 +82,17 @@ npm run dev
 6. 勾选「模拟超时（force_timeout）」发起任务 → 超过配置超时秒数后变「超时」；点「重试」可成功。建议以 `TASK_TIMEOUT_SECONDS=3` 启动后端便于演示。
 7. 发起任务后立刻点「取消」→ 状态变「已取消」，不会产出素材；对已成功的任务再点取消/重试会被拒绝（409）。
 
+## M5 验证方法（TASKS.md 验收步骤）
+
+1. 顶栏右上角「当前角色」切到 **运营主管（admin）**，角色会存 localStorage，刷新不丢。
+2. 进入防晒衣商品工作台 `/products/1`，滚到「C 区 · 投放建议与审批」，先确保 B 区至少有一个素材点过「通过」。
+3. 点「生成投放建议」→ 出现建议卡，含人群定向 / 出价策略 / 预算说明 / 素材组合；素材组合只包含**已审核通过**的素材缩略图（未审核/已驳回素材不会出现，可用「素材 #id」核对）。
+4. admin 角色点「确认采纳」→ 卡片状态变「已采纳」，下方「审批记录」出现审批人（运营主管 / admin）与审批时间。
+5. 再生成一条建议点「驳回」→ 备注为空时「确认驳回」按钮不可点；直接提交会被拦下并提示「驳回必须填写备注」。填写备注后提交，记录里能看到备注。
+6. 同一建议重复审批会被拒绝（409）；已采纳/已驳回的建议不再显示审批按钮。
+7. 顶栏切回「运营人员（operator）」→ 未审批建议只显示「仅运营主管（admin）可审批」，审批按钮隐藏。
+8. 红线自查：页面上只有建议与审批记录，没有任何「去投放 / 创建广告计划」入口。
+
 ## 当前 API
 
 | 方法 | 路径 | 用途 |
@@ -117,26 +128,32 @@ npm run dev
 | GET | `/api/products/{id}/assets` | 素材库列表（`review_status` / `archived` / `tag` 过滤） |
 | PATCH | `/api/assets/{id}` | 审核（pending/approved/rejected）/ 打标 / 归档（is_archived） |
 | GET | `/api/placeholders/{kind}.svg` | 本地占位素材（Mock，非业务接口） |
+| POST | `/api/products/{id}/ad-plans/generate` | 生成投放建议（Mock，素材组合只取 approved 素材） |
+| GET | `/api/products/{id}/ad-plans` | 投放建议 + 审批记录列表（最新在前） |
+| POST | `/api/ad-plans/{id}/decision` | 确认采纳 / 驳回（驳回备注必填，重复审批 409） |
 
-## 前端页面（M4）
+## 前端页面（M5）
 
+- 全局顶栏：当前角色切换（运营人员 / 运营主管，localStorage 持久化）。
 - `/` 运营大盘：概览数字、店铺卡片（点击筛选）、商品搜索与状态过滤、库存预警列表、新建店铺/商品入口。
 - `/products/:id` 商品工作台：
   - A 区：档案（商品信息 + SKU + 竞品）+ 智能诊断看板（五块可编辑、保存、确认、归档、历史版本切换）。
   - B 区上半：创意工场（主图方案 / 短视频脚本页签、卡片式在线编辑、保存 / 确认 / 归档，标注依据的诊断 id）。
   - B 区下半：素材任务（发起任务、时间线、状态标签、进度条、取消 / 重试、2 秒轮询）+ 素材库网格（审核通过/驳回、打标、归档/取消归档）。
-- C 区（投放/复盘）在 M5–M6 开放；批量导入页在 M7 开放。
+  - C 区上半：投放建议卡（人群 / 出价 / 预算 / 已审核素材组合）+ 审批按钮 + 审批记录表；operator 角色隐藏审批按钮。
+- C 区下半（经营回填 / 复盘）在 M6 开放；批量导入页在 M7 开放。
 
 ## 已建表
 
-`shops`、`products`、`skus`、`competitors`、`diagnoses`、`creative_plans`、`asset_tasks`、`assets`。
+`shops`、`products`、`skus`、`competitors`、`diagnoses`、`creative_plans`、`asset_tasks`、`assets`、`ad_plans`。
 
-其余表（`ad_plans`、`metric_records`、`review_reports`、`sys_configs`、`platform_credentials`）按 SPEC 第 13 节设计，在后续里程碑落地。
+其余表（`metric_records`、`review_reports`、`sys_configs`、`platform_credentials`）按 SPEC 第 13 节设计，在后续里程碑落地。
 
 ## Mock 与二期替换点
 
-- `backend/app/ai_service.py`：诊断、主图方案、短视频脚本均以模板 + 当前商品/诊断/竞品真实字段拼装（每次延迟 0.5–1 秒），代码内标注 `MOCK`。创意生成严格使用该商品最新一条诊断，无诊断时接口返回 400 并提示先生成诊断。
+- `backend/app/ai_service.py`：诊断、主图方案、短视频脚本、投放建议均以模板 + 当前商品/诊断/竞品/已审核素材真实字段拼装（每次延迟 0.5–1 秒），代码内标注 `MOCK`。创意生成严格使用该商品最新一条诊断，无诊断时接口返回 400；投放建议的素材组合只取 `review_status=approved` 的素材。
 - `backend/app/task_runner.py`：进程内队列 + 工作线程 + 任务表，默认 2 并发；`pending -> running -> succeeded|failed|timeout|cancelled`；超时由后台扫描（每秒）+ 查询时惰性判断双重兜底；成功任务写入 `assets`（占位 SVG），不调任何外部生图/生视频接口。
+- 投放模块只落库建议与审批记录（`reviewer / reviewed_at / decision / remark`），无任何外部广告平台调用、无扣费逻辑。
 - 二期替换点：只替换 `ai_service` 与 `task_runner` 内部实现（真实模型/真实任务队列），返回结构与表结构不变，前端不改。
 
 ## 合规红线（任何里程碑适用）

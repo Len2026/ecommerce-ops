@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    ad_plans,
     assets,
     competitors,
     creative_plans,
@@ -65,6 +66,7 @@ app.include_router(competitors.router, prefix=settings.api_prefix)
 app.include_router(diagnoses.router, prefix=settings.api_prefix)
 app.include_router(creative_plans.router, prefix=settings.api_prefix)
 app.include_router(assets.router, prefix=settings.api_prefix)
+app.include_router(ad_plans.router, prefix=settings.api_prefix)
 
 
 @app.get("/", include_in_schema=False)

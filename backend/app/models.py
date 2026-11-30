@@ -1,6 +1,6 @@
-"""数据模型：店铺 / 商品 / SKU / 竞品 / 商品诊断 / 创意方案 / 素材任务 / 素材。
+"""数据模型：店铺 / 商品 / SKU / 竞品 / 诊断 / 创意方案 / 素材任务 / 素材 / 投放建议。
 
-其余表（投放建议、经营数据、复盘报告、sys_configs、platform_credentials）
+其余表（经营数据、复盘报告、sys_configs、platform_credentials）
 按 SPEC 第 13 节设计，在对应里程碑再落地，避免超前实现。
 """
 
@@ -74,6 +74,9 @@ class Product(Base):
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
     assets: Mapped[list["Asset"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
+    ad_plans: Mapped[list["AdPlan"]] = relationship(
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
 
@@ -226,3 +229,33 @@ class Asset(Base):
 
     product: Mapped["Product"] = relationship(back_populates="assets")
     task: Mapped["AssetTask"] = relationship(back_populates="assets")
+
+
+class AdPlan(Base):
+    """投放建议 + 人工审批记录。
+
+    红线：本表只存运营决策参考与人工审批留痕，
+    禁止在本项目内调用任何外部广告平台接口、禁止自动扣费或自动建计划。
+    """
+
+    __tablename__ = "ad_plans"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    audience: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    bid_strategy: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    budget_note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # [{"asset_id": int, "url": str, "role": str}]，只允许引用审核通过的素材
+    material_combo: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    # pending / approved / rejected
+    decision: Mapped[str] = mapped_column(String(16), nullable=False, default="pending", index=True)
+    reviewer: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    remark: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    product: Mapped["Product"] = relationship(back_populates="ad_plans")
