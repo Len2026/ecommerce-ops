@@ -1,14 +1,29 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 
 import RoleSwitch from './components/RoleSwitch.vue'
+
+const route = useRoute()
+const activeMenu = computed(() => (route.path.startsWith('/products') ? '/' : route.path))
 </script>
 
 <template>
   <el-container class="app-shell">
     <el-header class="app-header">
       <span class="app-title">电商运营助手</span>
-      <el-tag type="info" effect="plain">M5 · 投放与审批</el-tag>
+      <el-tag type="info" effect="plain">M7 · MVP</el-tag>
+      <el-menu
+        :default-active="activeMenu"
+        mode="horizontal"
+        :ellipsis="false"
+        router
+        class="app-nav"
+      >
+        <el-menu-item index="/">运营大盘</el-menu-item>
+        <el-menu-item index="/import">批量导入</el-menu-item>
+        <el-menu-item index="/settings">系统配置</el-menu-item>
+      </el-menu>
       <div class="app-spacer" />
       <RoleSwitch />
     </el-header>
@@ -29,6 +44,10 @@ import RoleSwitch from './components/RoleSwitch.vue'
   gap: 12px;
   border-bottom: 1px solid var(--el-border-color-light);
   background: var(--el-bg-color);
+}
+
+.app-nav {
+  border-bottom: none;
 }
 
 .app-spacer {

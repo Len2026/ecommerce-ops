@@ -6,11 +6,13 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   api,
   type Health,
+  type MetricTrendPoint,
   type Overview,
   type Product,
   type Shop,
   type StockAlert,
 } from '../api/client'
+import MetricTrendChart from '../components/MetricTrendChart.vue'
 import OverviewStats from '../components/OverviewStats.vue'
 import ProductFormDialog from '../components/ProductFormDialog.vue'
 import ShopCard from '../components/ShopCard.vue'
@@ -25,6 +27,7 @@ const overview = ref<Overview | null>(null)
 const shops = ref<Shop[]>([])
 const products = ref<Product[]>([])
 const alerts = ref<StockAlert[]>([])
+const trends = ref<MetricTrendPoint[]>([])
 const loading = ref(false)
 
 const keyword = ref('')
@@ -53,16 +56,18 @@ async function loadProducts() {
 async function loadAll() {
   loading.value = true
   try {
-    const [healthData, overviewData, shopList, alertList] = await Promise.all([
+    const [healthData, overviewData, shopList, alertList, trendList] = await Promise.all([
       api.health().catch(() => null),
       api.overview(),
       api.shops.list(),
       api.stockAlerts(),
+      api.dashboardTrends(12),
     ])
     health.value = healthData
     overview.value = overviewData
     shops.value = shopList
     alerts.value = alertList
+    trends.value = trendList
     await loadProducts()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '数据加载失败，请确认后端已启动')
@@ -173,6 +178,16 @@ onMounted(loadAll)
         </div>
       </template>
       <OverviewStats :overview="overview" :loading="loading" />
+    </el-card>
+
+    <el-card shadow="never">
+      <template #header>
+        <div class="section-head">
+          <span>经营指标走势</span>
+          <el-text type="info" size="small">来自已回填的周期经营数据（最近 12 条）</el-text>
+        </div>
+      </template>
+      <MetricTrendChart :points="trends" />
     </el-card>
 
     <el-card shadow="never">

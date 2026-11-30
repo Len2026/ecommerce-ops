@@ -28,7 +28,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+  return handleResponse<T>(response)
+}
 
+async function requestForm<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(`${BASE_URL}${path}`, { method: 'POST', body: form })
+  return handleResponse<T>(response)
+}
+
+async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `请求失败（${response.status}）`
     try {
@@ -369,6 +377,77 @@ export interface ReviewReport {
   created_at: string
 }
 
+export type ImportType = 'product' | 'sku' | 'metric'
+
+export interface ImportRow {
+  row: number
+  valid: boolean
+  errors: string[]
+  values: Record<string, string>
+}
+
+export interface ImportPreview {
+  type: string
+  total: number
+  valid_count: number
+  error_count: number
+  rows: ImportRow[]
+}
+
+export interface ImportCommitResult {
+  created: number
+  skipped: number
+  errors: { row: number; reasons: string[] }[]
+}
+
+export interface ProviderSettings {
+  name: string
+  base_url: string
+  model: string
+  timeout: number
+  retry: number
+}
+
+export interface QueueSettings {
+  concurrency: number
+  timeout_seconds: number
+  max_retry: number
+}
+
+export interface AppSettings {
+  llm: ProviderSettings
+  image: ProviderSettings
+  video: ProviderSettings
+  queue: QueueSettings
+}
+
+export interface PlatformCredential {
+  id: number
+  shop_id: number
+  shop_name: string
+  platform: string
+  auth_label_masked: string
+  masked_status: string
+  created_at: string
+}
+
+export interface PlatformCredentialPayload {
+  shop_id: number
+  auth_label: string
+  masked_status: '未接入' | '已接入（脱敏）'
+}
+
+export interface MetricTrendPoint {
+  id: number
+  product_id: number
+  product_name: string
+  period_note: string
+  gmv: number
+  ctr: number
+  cvr: number
+  created_at: string
+}
+
 export interface Overview {
   shop_total: number
   product_total: number
@@ -488,6 +567,32 @@ export const api = {
     detail: (id: number) => request<ReviewReport>(`/review-reports/${id}`),
     toDiagnosis: (id: number) =>
       request<Diagnosis>(`/review-reports/${id}/to-diagnosis`, { method: 'POST' }),
+  },
+
+  dashboardTrends: (limit = 12) =>
+    request<MetricTrendPoint[]>('/dashboard/metric-trends', { query: { limit } }),
+
+  imports: {
+    templateUrl: (type: ImportType) => `${BASE_URL}/imports/templates/${type}.csv`,
+    preview: (type: ImportType, file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return requestForm<ImportPreview>(`/imports/${type}/preview`, form)
+    },
+    commit: (type: ImportType, file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return requestForm<ImportCommitResult>(`/imports/${type}/commit`, form)
+    },
+  },
+
+  settings: {
+    get: () => request<AppSettings>('/settings'),
+    save: (payload: AppSettings) =>
+      request<AppSettings>('/settings', { method: 'PUT', body: payload }),
+    platforms: () => request<PlatformCredential[]>('/settings/platforms'),
+    savePlatform: (payload: PlatformCredentialPayload) =>
+      request<PlatformCredential>('/settings/platforms', { method: 'POST', body: payload }),
   },
 
   competitors: {

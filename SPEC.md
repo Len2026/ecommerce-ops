@@ -147,7 +147,8 @@
 
 - 同一商品允许多条 `Diagnosis` 并存；工作台 A 区默认展示最新一条，并提供历史切换。
 - `MetricRecord` 一条记录 = 一个周期汇总，`period_note` 写如「近7天」。
-- `ctr / cvr / roi` 由后端依据 `impressions / clicks / conversions / gmv` 计算后落库，前端只读。
+- `ctr / cvr` 由后端依据 `impressions / clicks / conversions` 计算后落库，前端只读。
+- **`ROI` 为回填项**（M6/M7 最终口径）：本系统只做投放建议、不产生真实投放消耗，缺少「消耗」字段无法推导 ROI，故 ROI 不做自动推导，由运营人员回填。
 - `AdPlan.material_combo` 结构为 `[{asset_id, url, role}]`，只允许引用 `review_status=approved` 的素材。
 - 「行动项转入下一轮诊断」：行动项写入新 `Diagnosis.optimization_directions`，并在 `source_action_items` 留痕。
 - 审批 `reviewer` 由前端角色下拉传参，后端信任不鉴权（一期演示可接受）；operator 角色前端隐藏审批按钮。

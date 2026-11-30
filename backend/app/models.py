@@ -1,7 +1,4 @@
-"""数据模型：店铺 / 商品 / SKU / 竞品 / 诊断 / 创意方案 / 素材任务 / 素材 / 投放建议 / 经营数据 / 复盘报告。
-
-其余表（sys_configs、platform_credentials）按 SPEC 第 13 节设计，在后续里程碑落地。
-"""
+"""数据模型：店铺 / 商品 / SKU / 竞品 / 诊断 / 创意方案 / 素材任务 / 素材 / 投放建议 / 经营数据 / 复盘报告 / 系统配置 / 平台授权占位。"""
 
 from __future__ import annotations
 
@@ -313,3 +310,33 @@ class ReviewReport(Base):
     )
 
     product: Mapped["Product"] = relationship(back_populates="review_reports")
+
+
+class SysConfig(Base):
+    """键值配置：模型接口占位参数、任务队列参数（不存任何密钥明文）。"""
+
+    __tablename__ = "sys_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    config_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    config_value: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class PlatformCredential(Base):
+    """平台授权占位：只存接入标识与脱敏状态，严禁存明文密码 / Cookie。"""
+
+    __tablename__ = "platform_credentials"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    shop_id: Mapped[int] = mapped_column(
+        ForeignKey("shops.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
+    )
+    platform: Mapped[str] = mapped_column(String(32), nullable=False, default="其他")
+    auth_label: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    masked_status: Mapped[str] = mapped_column(String(32), nullable=False, default="未接入")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )

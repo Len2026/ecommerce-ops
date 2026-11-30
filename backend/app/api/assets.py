@@ -13,9 +13,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import task_runner
+from app import config_store, task_runner
 from app.api.serializers import asset_out, asset_task_out
-from app.core.config import settings
 from app.db import get_db
 from app.models import Asset, AssetTask, CreativePlan, Product
 from app.schemas import AssetOut, AssetTaskCreate, AssetTaskOut, AssetUpdate
@@ -131,7 +130,8 @@ def retry_task(task_id: int, db: Session = Depends(get_db)) -> AssetTaskOut:
             status_code=status.HTTP_409_CONFLICT,
             detail="只有失败或超时的任务可以重试",
         )
-    if task.retry_count >= settings.task_max_retry:
+    max_retry = config_store.get_queue_params(db)["max_retry"]
+    if task.retry_count >= max_retry:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=task_runner.MAX_RETRY_ERROR
         )

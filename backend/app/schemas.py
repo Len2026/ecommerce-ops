@@ -335,7 +335,90 @@ class ReviewReportOut(BaseModel):
     created_at: datetime
 
 
+# ---------- 系统配置 ----------
+class ProviderSettings(BaseModel):
+    name: str = Field(default="", max_length=64)
+    base_url: str = Field(default="", max_length=255)
+    model: str = Field(default="", max_length=128)
+    timeout: int = Field(default=30, ge=0, le=3600)
+    retry: int = Field(default=2, ge=0, le=10)
+
+
+class QueueSettings(BaseModel):
+    concurrency: int = Field(default=2, ge=1, le=16)
+    timeout_seconds: int = Field(default=60, ge=1, le=3600)
+    max_retry: int = Field(default=3, ge=0, le=10)
+
+
+class SettingsPayload(BaseModel):
+    llm: ProviderSettings
+    image: ProviderSettings
+    video: ProviderSettings
+    queue: QueueSettings
+
+
+class SettingsOut(SettingsPayload):
+    pass
+
+
+class PlatformCredentialIn(BaseModel):
+    """只接受接入标识与状态，不接受任何密码 / Cookie 字段。"""
+
+    shop_id: int
+    auth_label: str = Field(min_length=1, max_length=64)
+    masked_status: Literal["未接入", "已接入（脱敏）"] = "未接入"
+
+
+class PlatformCredentialOut(BaseModel):
+    id: int
+    shop_id: int
+    shop_name: str
+    platform: str
+    auth_label_masked: str
+    masked_status: str
+    created_at: datetime
+
+
+# ---------- 批量导入 ----------
+ImportType = Literal["product", "sku", "metric"]
+
+
+class ImportRowOut(BaseModel):
+    row: int
+    valid: bool
+    errors: list[str]
+    values: dict[str, str]
+
+
+class ImportPreviewOut(BaseModel):
+    type: str
+    total: int
+    valid_count: int
+    error_count: int
+    rows: list[ImportRowOut]
+
+
+class ImportErrorRow(BaseModel):
+    row: int
+    reasons: list[str]
+
+
+class ImportCommitOut(BaseModel):
+    created: int
+    skipped: int
+    errors: list[ImportErrorRow]
+
+
 # ---------- 大盘 ----------
+class MetricTrendPoint(BaseModel):
+    id: int
+    product_id: int
+    product_name: str
+    period_note: str
+    gmv: float
+    ctr: float
+    cvr: float
+    created_at: datetime
 class OverviewOut(BaseModel):
     shop_total: int
     product_total: int

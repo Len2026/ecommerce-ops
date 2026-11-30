@@ -15,9 +15,11 @@ from app.api import (
     dashboard,
     diagnoses,
     health,
+    imports,
     metrics,
     products,
     review_reports,
+    settings as settings_api,
     shops,
     skus,
 )
@@ -71,6 +73,8 @@ app.include_router(assets.router, prefix=settings.api_prefix)
 app.include_router(ad_plans.router, prefix=settings.api_prefix)
 app.include_router(metrics.router, prefix=settings.api_prefix)
 app.include_router(review_reports.router, prefix=settings.api_prefix)
+app.include_router(imports.router, prefix=settings.api_prefix)
+app.include_router(settings_api.router, prefix=settings.api_prefix)
 
 
 @app.get("/", include_in_schema=False)

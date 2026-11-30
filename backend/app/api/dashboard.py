@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Product, SKU, Shop
-from app.schemas import OverviewOut, StockAlertOut
+from app.models import MetricRecord, Product, SKU, Shop
+from app.schemas import MetricTrendPoint, OverviewOut, StockAlertOut
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -35,6 +35,36 @@ def overview(db: Session = Depends(get_db)) -> OverviewOut:
         on_sale_count=on_sale_count,
         stock_alert_count=stock_alert_count,
     )
+
+
+@router.get(
+    "/metric-trends",
+    response_model=list[MetricTrendPoint],
+    summary="经营指标走势（用已回填数据，时间正序）",
+)
+def metric_trends(
+    limit: int = Query(default=12, ge=1, le=50), db: Session = Depends(get_db)
+) -> list[MetricTrendPoint]:
+    rows = db.execute(
+        select(MetricRecord, Product)
+        .join(Product, MetricRecord.product_id == Product.id)
+        .order_by(MetricRecord.id.desc())
+        .limit(limit)
+    ).all()
+    rows.reverse()
+    return [
+        MetricTrendPoint(
+            id=record.id,
+            product_id=product.id,
+            product_name=product.name,
+            period_note=record.period_note,
+            gmv=float(record.gmv),
+            ctr=float(record.ctr),
+            cvr=float(record.cvr),
+            created_at=record.created_at,
+        )
+        for record, product in rows
+    ]
 
 
 @router.get("/stock-alerts", response_model=list[StockAlertOut], summary="库存预警列表")

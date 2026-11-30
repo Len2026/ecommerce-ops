@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import config_store
 from app.core.config import settings
 from app.db import SessionLocal
 from app.models import Asset, AssetTask
@@ -44,14 +45,18 @@ def _utcnow() -> datetime:
 
 
 def sweep_timeouts(db: Session) -> int:
-    """把 running 超过配置超时秒数的任务标记为 timeout（惰性检测 + 后台定时双保险）。"""
-    deadline = _utcnow() - timedelta(seconds=settings.task_timeout_seconds)
+    """把 running 超过配置超时秒数的任务标记为 timeout（惰性检测 + 后台定时双保险）。
+
+    超时秒数优先取配置页保存的 queue_params.timeout_seconds，未配置时用环境变量默认值。
+    """
+    timeout_seconds = config_store.get_queue_params(db)["timeout_seconds"]
+    deadline = _utcnow() - timedelta(seconds=timeout_seconds)
     stuck = db.execute(
         select(AssetTask).where(AssetTask.status == "running", AssetTask.updated_at < deadline)
     ).scalars().all()
     for task in stuck:
         task.status = "timeout"
-        task.error = f"MOCK 超时：执行超过 {settings.task_timeout_seconds} 秒未完成"
+        task.error = f"MOCK 超时：执行超过 {timeout_seconds} 秒未完成"
     if stuck:
         db.commit()
     return len(stuck)
