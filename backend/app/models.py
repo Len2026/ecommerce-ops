@@ -1,6 +1,6 @@
-"""M0 数据模型：店铺 / 商品 / SKU / 竞品。
+"""数据模型：店铺 / 商品 / SKU / 竞品 / 商品诊断。
 
-其余表（诊断、创意方案、素材任务、素材、投放建议、经营数据、复盘报告、
+其余表（创意方案、素材任务、素材、投放建议、经营数据、复盘报告、
 sys_configs、platform_credentials）按 SPEC 第 13 节设计，在对应里程碑再落地，
 避免超前实现。
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -55,6 +55,9 @@ class Product(Base):
     competitors: Mapped[list["Competitor"]] = relationship(
         back_populates="product", cascade="all, delete-orphan", passive_deletes=True
     )
+    diagnoses: Mapped[list["Diagnosis"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class SKU(Base):
@@ -85,3 +88,32 @@ class Competitor(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     product: Mapped["Product"] = relationship(back_populates="competitors")
+
+
+class Diagnosis(Base):
+    """商品诊断：五块结构固定存 JSON/Text，所有内容可在线编辑。"""
+
+    __tablename__ = "diagnoses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    audience: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    price_band_analysis: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # [{"selling_point": str, "evidence": str, "vs_competitor": str}]
+    selling_point_matrix: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    conversion_blockers: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    optimization_directions: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    # M6「行动项转入下一轮诊断」留痕，M2 不写入
+    source_action_items: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # draft / confirmed / archived
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    product: Mapped["Product"] = relationship(back_populates="diagnoses")

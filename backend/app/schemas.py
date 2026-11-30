@@ -129,6 +129,37 @@ class ProductDetailOut(ProductOut):
     competitors: list[CompetitorOut] = []
 
 
+# ---------- 商品诊断 ----------
+class SellingPointItem(BaseModel):
+    """卖点矩阵单行：卖点 / 证据 / 与竞品差异。"""
+
+    selling_point: str = ""
+    evidence: str = ""
+    vs_competitor: str = ""
+
+
+class DiagnosisOut(BaseModel):
+    id: int
+    product_id: int
+    audience: str
+    price_band_analysis: str
+    selling_point_matrix: list[SellingPointItem]
+    conversion_blockers: list[str]
+    optimization_directions: list[str]
+    source_action_items: list[str] | None = None
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class DiagnosisUpdate(BaseModel):
+    audience: str | None = None
+    price_band_analysis: str | None = None
+    selling_point_matrix: list[SellingPointItem] | None = None
+    conversion_blockers: list[str] | None = None
+    optimization_directions: list[str] | None = None
+
+
 # ---------- 大盘 ----------
 class OverviewOut(BaseModel):
     shop_total: int

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from app.models import Product, Shop, SKU
-from app.schemas import ProductDetailOut, ProductOut, SKUOut, ShopOut
+from app.models import Diagnosis, Product, Shop, SKU
+from app.schemas import DiagnosisOut, ProductDetailOut, ProductOut, SKUOut, ShopOut
 
 
 def shop_out(shop: Shop, product_count: int = 0) -> ShopOut:
@@ -39,6 +39,22 @@ def product_out(product: Product) -> ProductOut:
         main_sku_note=product.main_sku_note,
         status=product.status,
         created_at=product.created_at,
+    )
+
+
+def diagnosis_out(diagnosis: Diagnosis) -> DiagnosisOut:
+    return DiagnosisOut(
+        id=diagnosis.id,
+        product_id=diagnosis.product_id,
+        audience=diagnosis.audience or "",
+        price_band_analysis=diagnosis.price_band_analysis or "",
+        selling_point_matrix=diagnosis.selling_point_matrix or [],
+        conversion_blockers=diagnosis.conversion_blockers or [],
+        optimization_directions=diagnosis.optimization_directions or [],
+        source_action_items=diagnosis.source_action_items,
+        status=diagnosis.status,
+        created_at=diagnosis.created_at,
+        updated_at=diagnosis.updated_at,
     )
 
 

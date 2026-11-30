@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 
 import { api, type ProductDetail, type Shop } from '../api/client'
 import CompetitorPanel from '../components/CompetitorPanel.vue'
+import DiagnosisBoard from '../components/DiagnosisBoard.vue'
 import ProductFormDialog from '../components/ProductFormDialog.vue'
 import ProductProfileCard from '../components/ProductProfileCard.vue'
 import SkuPanel from '../components/SkuPanel.vue'
@@ -83,6 +84,11 @@ onMounted(async () => {
         :competitors="product.competitors"
         @changed="loadProduct"
       />
+    </el-card>
+
+    <el-card shadow="never">
+      <template #header><span>A 区 · 智能诊断</span></template>
+      <DiagnosisBoard v-if="product" :product-id="product.id" />
     </el-card>
 
     <el-alert

@@ -129,6 +129,36 @@ export interface ProductDetail extends Product {
   competitors: Competitor[]
 }
 
+export type DiagnosisStatus = 'draft' | 'confirmed' | 'archived'
+
+export interface SellingPointItem {
+  selling_point: string
+  evidence: string
+  vs_competitor: string
+}
+
+export interface Diagnosis {
+  id: number
+  product_id: number
+  audience: string
+  price_band_analysis: string
+  selling_point_matrix: SellingPointItem[]
+  conversion_blockers: string[]
+  optimization_directions: string[]
+  source_action_items: string[] | null
+  status: DiagnosisStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface DiagnosisPayload {
+  audience: string
+  price_band_analysis: string
+  selling_point_matrix: SellingPointItem[]
+  conversion_blockers: string[]
+  optimization_directions: string[]
+}
+
 export interface Overview {
   shop_total: number
   product_total: number
@@ -179,6 +209,16 @@ export const api = {
     update: (id: number, payload: Partial<SkuPayload>) =>
       request<Sku>(`/skus/${id}`, { method: 'PUT', body: payload }),
     remove: (id: number) => request<{ ok: boolean }>(`/skus/${id}`, { method: 'DELETE' }),
+  },
+
+  diagnoses: {
+    list: (productId: number) => request<Diagnosis[]>(`/products/${productId}/diagnoses`),
+    generate: (productId: number) =>
+      request<Diagnosis>(`/products/${productId}/diagnoses/generate`, { method: 'POST' }),
+    update: (id: number, payload: Partial<DiagnosisPayload>) =>
+      request<Diagnosis>(`/diagnoses/${id}`, { method: 'PUT', body: payload }),
+    confirm: (id: number) => request<Diagnosis>(`/diagnoses/${id}/confirm`, { method: 'POST' }),
+    archive: (id: number) => request<Diagnosis>(`/diagnoses/${id}/archive`, { method: 'POST' }),
   },
 
   competitors: {
