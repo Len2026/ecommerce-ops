@@ -347,7 +347,9 @@ def generate_ad_plan(
         f"目标 GMV {price * 8:.0f} 元、ROI ≥ 2.0；单素材组消耗超过日预算 40% 且无转化即暂停。"
     )
     if not approved_assets:
-        budget_note += "当前无已审核通过素材，建议先完成素材审核再用本建议投放。"
+        budget_note += (
+            "当前无可用素材（已审核通过且未归档），建议先完成素材审核或取消归档后再投放。"
+        )
 
     material_combo: list[dict] = []
     for asset in approved_assets[:3]:

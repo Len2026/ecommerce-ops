@@ -43,7 +43,11 @@ def _approved_assets(db: Session, product_id: int) -> list[Asset]:
         db.execute(
             select(Asset)
             .options(joinedload(Asset.task))
-            .where(Asset.product_id == product_id, Asset.review_status == "approved")
+            .where(
+                Asset.product_id == product_id,
+                Asset.review_status == "approved",
+                Asset.is_archived.is_(False),
+            )
             .order_by(Asset.id.desc())
         ).unique().scalars().all()
     )
