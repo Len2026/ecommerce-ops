@@ -282,7 +282,7 @@ onUnmounted(stopPolling)
         <el-form-item label="素材类型">
           <el-radio-group v-model="form.type" @change="onTypeChange">
             <el-radio value="image">图片</el-radio>
-            <el-radio value="video">视频</el-radio>
+            <el-radio value="video_script">视频</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="关联创意方案">

@@ -197,7 +197,7 @@ export interface CreativePlanPayload {
   content?: ImagePlanContent | VideoScriptContent
 }
 
-export type AssetTaskType = 'image' | 'video'
+export type AssetTaskType = 'image' | 'video_script'
 export type AssetTaskStatus =
   | 'pending'
   | 'running'

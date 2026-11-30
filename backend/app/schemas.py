@@ -210,7 +210,7 @@ class CreativePlanUpdate(BaseModel):
 
 
 # ---------- 素材任务与素材 ----------
-AssetTaskType = Literal["image", "video"]
+AssetTaskType = Literal["image", "video_script"]
 AssetTaskStatus = Literal["pending", "running", "succeeded", "failed", "timeout", "cancelled"]
 ReviewStatus = Literal["pending", "approved", "rejected"]
 

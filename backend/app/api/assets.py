@@ -206,7 +206,7 @@ def update_asset(
 
 @router.get("/placeholders/{kind}.svg", summary="本地占位素材（Mock）", include_in_schema=False)
 def placeholder_svg(kind: str, seed: int = 0, label: str | None = None) -> Response:
-    if kind not in {"image", "video"}:
+    if kind not in {"image", "video_script"}:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="不支持的占位类型")
     title = escape(label or ("示例图片素材" if kind == "image" else "示例视频素材"))
     sub = escape(f"#{seed}" if seed else "")
