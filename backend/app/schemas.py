@@ -1,12 +1,16 @@
-"""M0 响应模型，只覆盖已经开放的接口。"""
+"""接口出入参模型（M1：店铺 / 商品 / SKU / 竞品 / 大盘）。"""
 
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+ProductStatus = Literal["on_sale", "paused"]
 
 
+# ---------- 通用 ----------
 class HealthOut(BaseModel):
     status: str
     app: str
@@ -15,18 +19,100 @@ class HealthOut(BaseModel):
     env: str
 
 
+class OkOut(BaseModel):
+    ok: bool = True
+
+
+# ---------- 店铺 ----------
+class ShopCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=128)
+    platform: str = Field(default="其他", min_length=1, max_length=32)
+
+
+class ShopUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=128)
+    platform: str | None = Field(default=None, min_length=1, max_length=32)
+
+
 class ShopOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     name: str
     platform: str
+    product_count: int = 0
     created_at: datetime
 
 
-class ProductOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+# ---------- SKU ----------
+class SKUCreate(BaseModel):
+    spec_name: str = Field(min_length=1, max_length=128)
+    stock: int = Field(default=0, ge=0)
+    stock_threshold: int = Field(default=10, ge=0)
+    price: float = Field(default=0, ge=0)
 
+
+class SKUUpdate(BaseModel):
+    spec_name: str | None = Field(default=None, min_length=1, max_length=128)
+    stock: int | None = Field(default=None, ge=0)
+    stock_threshold: int | None = Field(default=None, ge=0)
+    price: float | None = Field(default=None, ge=0)
+
+
+class SKUOut(BaseModel):
+    id: int
+    product_id: int
+    spec_name: str
+    stock: int
+    stock_threshold: int
+    price: float
+    is_low_stock: bool = False
+
+
+# ---------- 竞品 ----------
+class CompetitorCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=128)
+    price: float = Field(default=0, ge=0)
+    selling_points: str | None = None
+    notes: str | None = None
+
+
+class CompetitorUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=128)
+    price: float | None = Field(default=None, ge=0)
+    selling_points: str | None = None
+    notes: str | None = None
+
+
+class CompetitorOut(BaseModel):
+    id: int
+    product_id: int
+    name: str
+    price: float
+    selling_points: str | None = None
+    notes: str | None = None
+
+
+# ---------- 商品 ----------
+class ProductCreate(BaseModel):
+    shop_id: int
+    name: str = Field(min_length=1, max_length=128)
+    category: str = Field(default="未分类", max_length=64)
+    price: float = Field(default=0, ge=0)
+    main_sku_note: str | None = Field(default=None, max_length=255)
+    status: ProductStatus = "on_sale"
+
+
+class ProductUpdate(BaseModel):
+    shop_id: int | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=128)
+    category: str | None = Field(default=None, max_length=64)
+    price: float | None = Field(default=None, ge=0)
+    main_sku_note: str | None = Field(default=None, max_length=255)
+    status: ProductStatus | None = None
+
+
+class ProductOut(BaseModel):
     id: int
     shop_id: int
     shop_name: str | None = None
@@ -36,3 +122,26 @@ class ProductOut(BaseModel):
     main_sku_note: str | None = None
     status: str
     created_at: datetime
+
+
+class ProductDetailOut(ProductOut):
+    skus: list[SKUOut] = []
+    competitors: list[CompetitorOut] = []
+
+
+# ---------- 大盘 ----------
+class OverviewOut(BaseModel):
+    shop_total: int
+    product_total: int
+    on_sale_count: int
+    stock_alert_count: int
+
+
+class StockAlertOut(BaseModel):
+    sku_id: int
+    product_id: int
+    product_name: str
+    shop_name: str | None = None
+    spec_name: str
+    stock: int
+    stock_threshold: int

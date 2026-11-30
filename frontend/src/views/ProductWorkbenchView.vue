@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+
+import { api, type ProductDetail, type Shop } from '../api/client'
+import CompetitorPanel from '../components/CompetitorPanel.vue'
+import ProductFormDialog from '../components/ProductFormDialog.vue'
+import ProductProfileCard from '../components/ProductProfileCard.vue'
+import SkuPanel from '../components/SkuPanel.vue'
+import { PRODUCT_STATUS_TEXT } from '../utils/format'
+
+const route = useRoute()
+const router = useRouter()
+
+const productId = computed(() => Number(route.params.id))
+const product = ref<ProductDetail | null>(null)
+const shops = ref<Shop[]>([])
+const loading = ref(false)
+const editVisible = ref(false)
+
+async function loadProduct() {
+  loading.value = true
+  try {
+    product.value = await api.products.detail(productId.value)
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '商品加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadShops() {
+  try {
+    shops.value = await api.shops.list()
+  } catch {
+    /* 店铺列表只用于编辑弹窗，失败不阻塞页面 */
+  }
+}
+
+onMounted(async () => {
+  await Promise.all([loadProduct(), loadShops()])
+})
+</script>
+
+<template>
+  <el-space direction="vertical" size="large" fill>
+    <el-card shadow="never">
+      <el-page-header content="商品工作台" @back="router.push('/')">
+        <template #extra>
+          <el-space v-if="product">
+            <el-tag :type="product.status === 'on_sale' ? 'success' : 'info'" effect="plain">
+              {{ PRODUCT_STATUS_TEXT[product.status] ?? product.status }}
+            </el-tag>
+            <el-text type="info" size="small">{{ product.shop_name }}</el-text>
+          </el-space>
+        </template>
+      </el-page-header>
+      <div v-if="product" class="product-title">{{ product.name }}</div>
+      <el-text v-else-if="!loading" type="danger">商品不存在或已被删除</el-text>
+    </el-card>
+
+    <el-card v-loading="loading" shadow="never">
+      <template #header><span>A 区 · 商品档案</span></template>
+      <ProductProfileCard v-if="product" :product="product" @edit="editVisible = true" />
+    </el-card>
+
+    <el-card shadow="never">
+      <template #header><span>A 区 · SKU 与库存</span></template>
+      <SkuPanel
+        v-if="product"
+        :product-id="product.id"
+        :skus="product.skus"
+        @changed="loadProduct"
+      />
+    </el-card>
+
+    <el-card shadow="never">
+      <template #header><span>A 区 · 竞品对比</span></template>
+      <CompetitorPanel
+        v-if="product"
+        :product-id="product.id"
+        :competitors="product.competitors"
+        @changed="loadProduct"
+      />
+    </el-card>
+
+    <el-alert
+      type="info"
+      :closable="false"
+      show-icon
+      title="后续里程碑"
+      description="B 区（创意方案 / 素材任务 / 素材库）在 M3–M4 开放，C 区（投放建议 / 经营回填 / 复盘）在 M5–M6 开放。"
+    />
+
+    <ProductFormDialog
+      v-if="product"
+      v-model="editVisible"
+      :shops="shops"
+      :product="product"
+      @saved="loadProduct"
+    />
+  </el-space>
+</template>
+
+<style scoped>
+.product-title {
+  margin-top: 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+</style>

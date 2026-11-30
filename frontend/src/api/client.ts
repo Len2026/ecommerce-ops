@@ -4,33 +4,70 @@
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    ...init,
+type QueryValue = string | number | undefined
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  body?: unknown
+  query?: Record<string, QueryValue>
+}
+
+function buildQuery(query: Record<string, QueryValue>): string {
+  const search = new URLSearchParams()
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') search.set(key, String(value))
   })
+  const text = search.toString()
+  return text ? `?${text}` : ''
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, query } = options
+  const response = await fetch(`${BASE_URL}${path}${buildQuery(query ?? {})}`, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
   if (!response.ok) {
-    const detail = await response.text().catch(() => '')
-    throw new Error(`请求失败 ${response.status} ${response.statusText} ${detail}`.trim())
+    let message = `请求失败（${response.status}）`
+    try {
+      const data = (await response.json()) as { detail?: unknown }
+      if (typeof data.detail === 'string') {
+        message = data.detail
+      } else if (data.detail) {
+        message = JSON.stringify(data.detail)
+      }
+    } catch {
+      /* 响应体不是 JSON，保留默认提示 */
+    }
+    throw new Error(message)
   }
+
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
-function buildQuery(params: Record<string, string | number | undefined>): string {
-  const search = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== '') search.set(key, String(value))
-  })
-  const query = search.toString()
-  return query ? `?${query}` : ''
-}
-
+// ---------- 类型 ----------
 export interface Health {
   status: string
   app: string
   version: string
   database: string
   env: string
+}
+
+export interface Shop {
+  id: number
+  name: string
+  platform: string
+  product_count: number
+  created_at: string
+}
+
+export interface ShopPayload {
+  name: string
+  platform: string
 }
 
 export interface Product {
@@ -41,12 +78,115 @@ export interface Product {
   category: string
   price: number
   main_sku_note: string | null
-  status: string
+  status: 'on_sale' | 'paused'
   created_at: string
 }
 
+export interface ProductPayload {
+  shop_id: number
+  name: string
+  category: string
+  price: number
+  main_sku_note: string | null
+  status: 'on_sale' | 'paused'
+}
+
+export interface Sku {
+  id: number
+  product_id: number
+  spec_name: string
+  stock: number
+  stock_threshold: number
+  price: number
+  is_low_stock: boolean
+}
+
+export interface SkuPayload {
+  spec_name: string
+  stock: number
+  stock_threshold: number
+  price: number
+}
+
+export interface Competitor {
+  id: number
+  product_id: number
+  name: string
+  price: number
+  selling_points: string | null
+  notes: string | null
+}
+
+export interface CompetitorPayload {
+  name: string
+  price: number
+  selling_points: string | null
+  notes: string | null
+}
+
+export interface ProductDetail extends Product {
+  skus: Sku[]
+  competitors: Competitor[]
+}
+
+export interface Overview {
+  shop_total: number
+  product_total: number
+  on_sale_count: number
+  stock_alert_count: number
+}
+
+export interface StockAlert {
+  sku_id: number
+  product_id: number
+  product_name: string
+  shop_name: string | null
+  spec_name: string
+  stock: number
+  stock_threshold: number
+}
+
+// ---------- 接口 ----------
 export const api = {
   health: () => request<Health>('/health'),
-  products: (params: { keyword?: string; shop_id?: number; status?: string } = {}) =>
-    request<Product[]>(`/products${buildQuery(params)}`),
+
+  overview: () => request<Overview>('/dashboard/overview'),
+  stockAlerts: () => request<StockAlert[]>('/dashboard/stock-alerts'),
+
+  shops: {
+    list: () => request<Shop[]>('/shops'),
+    create: (payload: ShopPayload) => request<Shop>('/shops', { method: 'POST', body: payload }),
+    update: (id: number, payload: Partial<ShopPayload>) =>
+      request<Shop>(`/shops/${id}`, { method: 'PUT', body: payload }),
+    remove: (id: number) => request<{ ok: boolean }>(`/shops/${id}`, { method: 'DELETE' }),
+  },
+
+  products: {
+    list: (params: { shop_id?: number; keyword?: string; status?: string } = {}) =>
+      request<Product[]>('/products', { query: params }),
+    detail: (id: number) => request<ProductDetail>(`/products/${id}`),
+    create: (payload: ProductPayload) =>
+      request<Product>('/products', { method: 'POST', body: payload }),
+    update: (id: number, payload: Partial<ProductPayload>) =>
+      request<Product>(`/products/${id}`, { method: 'PUT', body: payload }),
+    remove: (id: number) => request<{ ok: boolean }>(`/products/${id}`, { method: 'DELETE' }),
+  },
+
+  skus: {
+    list: (productId: number) => request<Sku[]>(`/products/${productId}/skus`),
+    create: (productId: number, payload: SkuPayload) =>
+      request<Sku>(`/products/${productId}/skus`, { method: 'POST', body: payload }),
+    update: (id: number, payload: Partial<SkuPayload>) =>
+      request<Sku>(`/skus/${id}`, { method: 'PUT', body: payload }),
+    remove: (id: number) => request<{ ok: boolean }>(`/skus/${id}`, { method: 'DELETE' }),
+  },
+
+  competitors: {
+    list: (productId: number) => request<Competitor[]>(`/products/${productId}/competitors`),
+    create: (productId: number, payload: CompetitorPayload) =>
+      request<Competitor>(`/products/${productId}/competitors`, { method: 'POST', body: payload }),
+    update: (id: number, payload: Partial<CompetitorPayload>) =>
+      request<Competitor>(`/competitors/${id}`, { method: 'PUT', body: payload }),
+    remove: (id: number) => request<{ ok: boolean }>(`/competitors/${id}`, { method: 'DELETE' }),
+  },
 }
