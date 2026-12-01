@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import { api, type AdDecision, type AdPlan, type AdPlanDecisionPayload } from '../api/client'
-import { ROLE_TEXT, currentRole, reviewerText } from '../composables/useRole'
+import { getUser } from '../auth/session'
 
 const props = defineProps<{ productId: number }>()
 
@@ -26,7 +26,8 @@ const rejectVisible = ref(false)
 const rejectTarget = ref<AdPlan | null>(null)
 const rejectRemark = ref('')
 
-const canReview = computed(() => currentRole.value === 'admin')
+const currentUser = getUser()
+const canReview = computed(() => currentUser?.role === 'admin')
 const reviewRecords = computed(() => plans.value.filter((plan) => plan.decision !== 'pending'))
 
 async function load() {
@@ -83,7 +84,7 @@ async function approve(plan: AdPlan) {
   } catch {
     return
   }
-  await decide(plan, { decision: 'approved', reviewer: currentRole.value })
+  await decide(plan, { decision: 'approved' })
 }
 
 function openReject(plan: AdPlan) {
@@ -99,11 +100,7 @@ async function submitReject() {
     return
   }
   if (!rejectTarget.value) return
-  const ok = await decide(rejectTarget.value, {
-    decision: 'rejected',
-    reviewer: currentRole.value,
-    remark,
-  })
+  const ok = await decide(rejectTarget.value, { decision: 'rejected', remark })
   if (ok) rejectVisible.value = false
 }
 
@@ -130,7 +127,7 @@ onMounted(load)
           只生成决策参考与人工审批记录，不调用任何广告平台接口、不自动扣费
         </el-text>
         <el-tag v-if="!canReview" type="info" size="small" effect="plain">
-          当前角色：{{ ROLE_TEXT[currentRole] }}（不可审批）
+          当前账号为运营人员（不可审批）
         </el-tag>
       </el-space>
       <el-button size="small" type="primary" :loading="generating" @click="generate">
@@ -194,7 +191,7 @@ onMounted(load)
 
         <div v-if="plan.decision !== 'pending'" class="plan-review">
           <el-text size="small" type="info">
-            审批人：{{ reviewerText(plan.reviewer) }} · 时间：{{ formatTime(plan.reviewed_at) }}
+            审批人：{{ plan.reviewer || '-' }} · 时间：{{ formatTime(plan.reviewed_at) }}
           </el-text>
           <el-text v-if="plan.remark" size="small" type="info">备注：{{ plan.remark }}</el-text>
         </div>
@@ -226,7 +223,7 @@ onMounted(load)
         </template>
       </el-table-column>
       <el-table-column label="审批人" width="180">
-        <template #default="{ row }">{{ reviewerText(row.reviewer) }}</template>
+        <template #default="{ row }">{{ row.reviewer || '-' }}</template>
       </el-table-column>
       <el-table-column label="审批时间" width="190">
         <template #default="{ row }">{{ formatTime(row.reviewed_at) }}</template>

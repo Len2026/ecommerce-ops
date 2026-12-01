@@ -2,6 +2,8 @@
  * 统一请求封装。开发环境走 Vite 代理（/api -> http://127.0.0.1:8000）。
  */
 
+import { clearSession, getToken, type AuthUser } from '../auth/session'
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
 type QueryValue = string | number | boolean | undefined
@@ -21,23 +23,41 @@ function buildQuery(query: Record<string, QueryValue>): string {
   return text ? `?${text}` : ''
 }
 
+function authHeaders(withJson: boolean): Record<string, string> {
+  const headers: Record<string, string> = {}
+  if (withJson) headers['Content-Type'] = 'application/json'
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query } = options
   const response = await fetch(`${BASE_URL}${path}${buildQuery(query ?? {})}`, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: authHeaders(body !== undefined),
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  return handleResponse<T>(response)
+  return handleResponse<T>(response, path)
 }
 
 async function requestForm<T>(path: string, form: FormData): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`, { method: 'POST', body: form })
-  return handleResponse<T>(response)
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers: authHeaders(false),
+    body: form,
+  })
+  return handleResponse<T>(response, path)
 }
 
-async function handleResponse<T>(response: Response): Promise<T> {
+async function handleResponse<T>(response: Response, path: string): Promise<T> {
   if (!response.ok) {
+    if (response.status === 401 && path !== '/auth/login') {
+      clearSession()
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
+    }
     let message = `请求失败（${response.status}）`
     try {
       const data = (await response.json()) as { detail?: unknown }
@@ -277,8 +297,18 @@ export interface AdPlan {
 
 export interface AdPlanDecisionPayload {
   decision: 'approved' | 'rejected'
-  reviewer: string
   remark?: string | null
+}
+
+export interface LoginPayload {
+  username: string
+  password: string
+}
+
+export interface LoginResult {
+  access_token: string
+  token_type: string
+  user: AuthUser
 }
 
 export interface MetricRecord {
@@ -467,6 +497,12 @@ export interface StockAlert {
 
 // ---------- 接口 ----------
 export const api = {
+  auth: {
+    login: (payload: LoginPayload) =>
+      request<LoginResult>('/auth/login', { method: 'POST', body: payload }),
+    me: () => request<AuthUser>('/auth/me'),
+  },
+
   health: () => request<Health>('/health'),
 
   overview: () => request<Overview>('/dashboard/overview'),

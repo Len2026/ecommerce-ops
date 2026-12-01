@@ -46,6 +46,10 @@ class Settings:
     # 真实生图落盘目录（Git 忽略；通过静态路由对外提供访问）
     assets_files_dir: Path = DATA_DIR / "assets_files"
 
+    # 登录鉴权：密钥只读环境变量；未配置时用开发默认值并在启动日志告警
+    jwt_secret: str = os.getenv("JWT_SECRET", "dev-insecure-secret-change-me-32bytes-min")
+    jwt_expire_hours: int = int(os.getenv("JWT_EXPIRE_HOURS", "24"))
+
 
 settings = Settings()
 

@@ -7,7 +7,36 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Competitor, Product, SKU, Shop
+from app.models import Competitor, Product, SKU, Shop, User
+from app.security import hash_password
+
+SEED_USERS = (
+    ("operator", "operator123", "operator", "运营人员"),
+    ("admin", "admin123", "admin", "运营主管"),
+)
+
+
+def seed_users(db: Session) -> list[str]:
+    """首启创建演示账号；已存在则跳过，不覆盖已有密码。"""
+    created: list[str] = []
+    for username, password, role, display_name in SEED_USERS:
+        exists = db.execute(
+            select(User).where(User.username == username)
+        ).scalars().first()
+        if exists is not None:
+            continue
+        db.add(
+            User(
+                username=username,
+                password_hash=hash_password(password),
+                role=role,
+                display_name=display_name,
+            )
+        )
+        created.append(username)
+    if created:
+        db.commit()
+    return created
 
 
 def seed_if_empty(db: Session) -> bool:

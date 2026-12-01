@@ -1,9 +1,9 @@
-# 电商运营助手（M9 · 真生图）
+# 电商运营助手（M10 · 登录与权限）
 
 面向电商运营团队的单品经营工作台，围绕一个商品走完闭环：
 **建档与竞品录入 → 智能诊断 → 创意方案 → 异步素材制作与审核 → 投放建议与人工确认 → 经营数据回填 → 复盘报告 → 行动项转入下一轮诊断**。
 
-一期交付（M1–M7）已完整可跑；二期 M8 文本生成接入真实千问（`AI_MODE=real`），M9 图片素材接入真实万相（`ASSET_MODE=real`）；生视频与投放仍不接真实平台。
+一期交付（M1–M7）已完整可跑；二期 M8 文本生成接入真实千问（`AI_MODE=real`），M9 图片素材接入真实万相（`ASSET_MODE=real`），M10 增加登录与角色权限（JWT）；生视频与投放仍不接真实平台。
 
 - 精简施工图：`SPEC.md`（含第 13 节「决策记录」）
 - 里程碑：`TASKS.md`
@@ -35,6 +35,8 @@ uvicorn main:app --reload --port 8000
 - 接口文档：http://127.0.0.1:8000/docs
 - 可选：复制 `backend/.env.example` 为 `backend/.env` 调整配置（密钥只放环境变量，禁止硬编码）。
 - 想快速演示超时：启动前设 `TASK_TIMEOUT_SECONDS=3`；也可在「系统配置」页把超时秒数改成 2 并保存（立即对超时检测生效）。
+- 登录 JWT 密钥：`backend/.env` 可设 `JWT_SECRET=...`；不设则用开发默认值并在启动日志告警。
+- 首启自动创建演示账号 `operator / operator123`、`admin / admin123`。
 
 ### 前端（5173 端口）
 
@@ -103,11 +105,30 @@ npm run dev
   - 取消：本地置 cancelled 后停止轮询，服务商侧任务不主动取消（可在其控制台查看）。
 - 新增列 `asset_tasks.provider_task_id` 由启动时的轻量迁移自动补齐，无需手工改库。
 
+## 登录与权限（M10）
+
+### 演示账号（首启自动创建，密码加盐哈希存库）
+
+| 账号 | 密码 | 角色 | 权限 |
+|---|---|---|---|
+| `operator` | `operator123` | 运营人员 | 全部业务操作（不含审批/配置保存） |
+| `admin` | `admin123` | 运营主管 | 全部业务 + 投放审批 + 系统配置保存 |
+
+### 行为约定
+
+- `POST /api/auth/login` 返回 JWT（HS256，24 小时有效）；前端存 localStorage，请求自动带 `Authorization: Bearer <token>`。
+- 除 `/api/health` 与 `/api/auth/login` 外，所有业务接口未登录返回 **401**，前端自动清理登录态并跳 `/login`。
+- `POST /api/ad-plans/{id}/decision`（审批）、`PUT /api/settings`、`POST /api/settings/platforms` 仅 admin，operator 调用返回 **403**。
+- 审批记录的 `reviewer` 由服务端从当前登录用户写入（display_name），请求体不再接受该字段。
+- 密码只存 `pbkdf2_sha256$iterations$salt$hash`，任何接口不返回 `password_hash`；登录失败统一提示「用户名或密码错误」。
+- JWT 密钥读环境变量 `JWT_SECRET`（未配置时用开发默认值并在启动日志告警）；生产必须配置。
+- 静态素材 `/api/assets-files/*` 保持公开，便于 `<img>` 直接加载。
+
 ## 场景 1 演示脚本（防晒衣 · 端到端）
 
 > 默认 seed 已含店铺「示例服饰店」与商品「夏季防晒衣」（3 个 SKU，其中「雾霾蓝 / L」库存 5 触发预警，1 个头部竞品）。
 
-1. **大盘** `/`：看到概览数字、店铺卡片、库存预警（雾霾蓝 / L）、商品表格；顶栏右侧可切换角色（先选「运营主管」便于后续审批）。
+1. **登录** `/login`：用 `admin / admin123` 登录（审批与配置保存需要运营主管），登录后进入大盘，看到概览数字、店铺卡片、库存预警（雾霾蓝 / L）、商品表格。
 2. **建档**：点进「夏季防晒衣」工作台，A 区可改商品信息、增删 SKU（含预警标记）、维护竞品。
 3. **诊断**：A 区「生成诊断」→ 五块结构可编辑 → 改一段文字「保存」→ 刷新仍在 →「确认」。
 4. **创意**：B 区上半「生成主图方案」（3 组）/「生成短视频脚本」（3 套）→ 任改一套并保存 → 把一组方案「确认」。
@@ -121,6 +142,7 @@ npm run dev
 
 ## 页面与功能
 
+- `/login` 登录：用户名 + 密码，登录后跳转原页面；顶栏显示当前用户与「退出登录」。
 - `/` 运营大盘：概览数字、经营指标走势（SVG 柱状图）、店铺卡片（点击筛选）、商品搜索/状态过滤、库存预警、新建店铺/商品入口。
 - `/products/:id` 商品工作台：
   - A 区：商品档案 + SKU（预警标记）+ 竞品对比 + 智能诊断看板（五块可编辑、保存、确认、归档、历史版本）。
@@ -135,7 +157,9 @@ npm run dev
 
 | 方法 | 路径 | 用途 |
 |---|---|---|
-| GET | `/health` | 健康检查 + 数据库连通性 |
+| GET | `/health` | 健康检查 + 数据库连通性（无需登录） |
+| POST | `/auth/login` | 登录获取 JWT（无需登录） |
+| GET | `/auth/me` | 当前登录用户（需登录） |
 | GET | `/dashboard/overview` | 店铺数 / 商品总数 / 在售数 / 库存预警数 |
 | GET | `/dashboard/stock-alerts` | 库存预警 SKU 列表 |
 | GET | `/dashboard/metric-trends?limit=` | 经营指标走势（已回填数据，时间正序） |
@@ -196,11 +220,11 @@ npm run dev
 - `backend/app/wanx_client.py`：万相异步生图客户端（提交 / 轮询 / 下载），只由 `ASSET_MODE=real` 的 image 任务调用。
 - 经营数据：一条记录 = 一个周期汇总；CTR / CVR 由后端计算（百分比），**ROI 为回填项**（本系统不产生真实投放消耗，无法推导）。
 - 投放模块只落库建议与审批记录，无任何外部广告平台调用与扣费逻辑。
-- 二期剩余：M10 登录权限、M11 xlsx 导入、M12 库存流水/规格映射/场景 2。
+- 二期剩余：M11 xlsx 导入、M12 库存流水/规格映射/场景 2。
 
 ## 数据表
 
-`shops`、`products`、`skus`、`competitors`、`diagnoses`、`creative_plans`、`asset_tasks`、`assets`、`ad_plans`、`metric_records`、`review_reports`、`sys_configs`、`platform_credentials`。
+`shops`、`products`、`skus`、`competitors`、`diagnoses`、`creative_plans`、`asset_tasks`、`assets`、`ad_plans`、`metric_records`、`review_reports`、`sys_configs`、`platform_credentials`、`users`。
 
 ## 自检与验收对照（SPEC 第 12 节 8 条）
 
@@ -221,6 +245,7 @@ npm run dev
 
 ## 合规红线（任何里程碑适用）
 
-- 不存平台明文密码 / Cookie，只存接入标识与脱敏状态。
+- 不存平台明文密码 / Cookie，只存接入标识与脱敏状态；登录密码只存加盐哈希。
+- JWT 签名密钥只读环境变量 `JWT_SECRET`，不入库、不进代码仓库。
 - 投放模块只做建议 + 人工审批记录，禁止任何外部广告接口调用与扣费逻辑。
 - 密钥只从环境变量读取，禁止硬编码进仓库。

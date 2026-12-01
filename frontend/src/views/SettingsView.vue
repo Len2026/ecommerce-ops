@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+
+import { getUser } from '../auth/session'
 
 import {
   api,
@@ -30,6 +32,8 @@ const settings = reactive<AppSettings>({
   video: defaultProvider(),
   queue: { concurrency: 2, timeout_seconds: 60, max_retry: 3 },
 })
+
+const canEdit = computed(() => getUser()?.role === 'admin')
 
 const shops = ref<Shop[]>([])
 const platforms = ref<PlatformCredential[]>([])
@@ -128,11 +132,25 @@ onMounted(load)
       <template #header>
         <div class="section-head">
           <span>模型接口参数（占位）</span>
-          <el-button size="small" type="primary" :loading="saving" @click="saveSettings">
+          <el-button
+            size="small"
+            type="primary"
+            :loading="saving"
+            :disabled="!canEdit"
+            @click="saveSettings"
+          >
             保存配置
           </el-button>
         </div>
       </template>
+      <el-alert
+        v-if="!canEdit"
+        type="warning"
+        :closable="false"
+        show-icon
+        title="仅运营主管可保存配置"
+        description="当前账号为运营人员，可查看但不能修改系统配置。"
+      />
       <el-row :gutter="16">
         <el-col v-for="provider in PROVIDERS" :key="provider.key" :xs="24" :md="8">
           <el-card shadow="never" class="provider-card">
@@ -225,7 +243,12 @@ onMounted(load)
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="savingPlatform" @click="savePlatform">
+          <el-button
+            type="primary"
+            :loading="savingPlatform"
+            :disabled="!canEdit"
+            @click="savePlatform"
+          >
             保存占位
           </el-button>
         </el-form-item>

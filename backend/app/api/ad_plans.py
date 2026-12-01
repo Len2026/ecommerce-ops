@@ -16,8 +16,9 @@ from sqlalchemy.orm import Session, joinedload
 
 from app import ai as ai_service
 from app.api.serializers import ad_plan_out
+from app.auth import require_admin
 from app.db import get_db
-from app.models import AdPlan, Asset, Diagnosis, Product
+from app.models import AdPlan, Asset, Diagnosis, Product, User
 from app.schemas import AdPlanDecision, AdPlanOut
 
 router = APIRouter(tags=["ad-plans"])
@@ -94,19 +95,16 @@ def list_ad_plans(product_id: int, db: Session = Depends(get_db)) -> list[AdPlan
 
 @router.post("/ad-plans/{plan_id}/decision", response_model=AdPlanOut, summary="确认采纳 / 驳回")
 def decide_ad_plan(
-    plan_id: int, payload: AdPlanDecision, db: Session = Depends(get_db)
+    plan_id: int,
+    payload: AdPlanDecision,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
 ) -> AdPlanOut:
     plan = _get_plan(db, plan_id)
     if plan.decision != "pending":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="该投放建议已完成审批，不可重复操作",
-        )
-
-    reviewer = payload.reviewer.strip()
-    if not reviewer:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="审批人不能为空"
         )
 
     remark = (payload.remark or "").strip()
@@ -116,7 +114,8 @@ def decide_ad_plan(
         )
 
     plan.decision = payload.decision
-    plan.reviewer = reviewer
+    # 审批人以服务端登录用户为准，不接受前端传参
+    plan.reviewer = current_user.display_name or current_user.username
     plan.reviewed_at = datetime.utcnow()
     plan.remark = remark or None
     db.commit()

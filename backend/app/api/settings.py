@@ -10,8 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import config_store
+from app.auth import require_admin
 from app.db import get_db
-from app.models import PlatformCredential, Shop
+from app.models import PlatformCredential, Shop, User
 from app.schemas import (
     PlatformCredentialIn,
     PlatformCredentialOut,
@@ -66,7 +67,11 @@ def get_settings(db: Session = Depends(get_db)) -> SettingsOut:
 
 
 @router.put("", response_model=SettingsOut, summary="保存系统配置")
-def save_settings(payload: SettingsPayload, db: Session = Depends(get_db)) -> SettingsOut:
+def save_settings(
+    payload: SettingsPayload,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> SettingsOut:
     config_store.save_config(db, config_store.PROVIDER_KEYS["llm"], payload.llm.model_dump())
     config_store.save_config(db, config_store.PROVIDER_KEYS["image"], payload.image.model_dump())
     config_store.save_config(db, config_store.PROVIDER_KEYS["video"], payload.video.model_dump())
@@ -95,7 +100,9 @@ def list_platforms(db: Session = Depends(get_db)) -> list[PlatformCredentialOut]
     summary="保存平台授权占位（仅接入标识 + 脱敏状态）",
 )
 def save_platform(
-    payload: PlatformCredentialIn, db: Session = Depends(get_db)
+    payload: PlatformCredentialIn,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
 ) -> PlatformCredentialOut:
     shop = db.get(Shop, payload.shop_id)
     if shop is None:

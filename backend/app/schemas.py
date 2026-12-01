@@ -279,8 +279,9 @@ class AdPlanOut(BaseModel):
 
 
 class AdPlanDecision(BaseModel):
+    """审批人由服务端从当前登录用户写入，请求体不再接受 reviewer。"""
+
     decision: Literal["approved", "rejected"]
-    reviewer: str = Field(min_length=1, max_length=32)
     remark: str | None = None
 
 
@@ -334,6 +335,25 @@ class ReviewReportOut(BaseModel):
     product_id: int
     content: dict
     created_at: datetime
+
+
+# ---------- 登录 ----------
+class LoginIn(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    id: int
+    username: str
+    display_name: str
+    role: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
 
 
 # ---------- 系统配置 ----------

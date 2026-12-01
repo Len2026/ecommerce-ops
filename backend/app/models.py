@@ -314,6 +314,25 @@ class ReviewReport(Base):
     product: Mapped["Product"] = relationship(back_populates="review_reports")
 
 
+class User(Base):
+    """登录用户：密码只存加盐哈希，任何接口不返回 password_hash。"""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # operator / admin
+    role: Mapped[str] = mapped_column(String(16), nullable=False, default="operator")
+    display_name: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
 class SysConfig(Base):
     """键值配置：模型接口占位参数、任务队列参数（不存任何密钥明文）。"""
 
