@@ -110,7 +110,9 @@ function fmtCell(value: string | undefined): string {
       <template #header>
         <div class="section-head">
           <span>批量导入</span>
-          <el-text type="info" size="small">仅支持 UTF-8 编码的 .csv；错误行会跳过并逐行报告</el-text>
+          <el-text type="info" size="small">
+            支持 .csv（UTF-8）与 .xlsx（读第一个工作表）；错误行会跳过并逐行报告
+          </el-text>
         </div>
       </template>
 
@@ -139,12 +141,12 @@ function fmtCell(value: string | undefined): string {
           :key="activeType"
           :auto-upload="false"
           :limit="1"
-          accept=".csv"
+          accept=".csv,.xlsx"
           :on-change="onFileChange"
           drag
           class="uploader"
         >
-          <div class="upload-text">把 .csv 拖到这里，或点击选择文件</div>
+          <div class="upload-text">把 .csv / .xlsx 拖到这里，或点击选择文件</div>
         </el-upload>
         <el-space>
           <el-text v-if="fileName" type="info" size="small">已选：{{ fileName }}</el-text>

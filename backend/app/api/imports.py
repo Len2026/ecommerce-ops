@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 
+import openpyxl
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy import select
@@ -225,14 +228,17 @@ def _load_context(db: Session, import_type: str) -> dict:
     return {"product_ids": set(db.execute(select(Product.id)).scalars().all())}
 
 
-async def _read_rows(file: UploadFile, import_type: str) -> list[tuple[int, dict[str, str]]]:
-    raw = await file.read()
-    if not raw:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="文件为空")
-    if len(raw) > MAX_FILE_BYTES:
+def _check_headers(headers: list[str], import_type: str, label: str) -> None:
+    required = TEMPLATES[import_type]["headers"]
+    missing = [name for name in required if name not in headers]
+    if missing:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="文件超过 5MB 限制"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{label} 缺少必需列：{'、'.join(missing)}（请下载模板对照）",
         )
+
+
+def _rows_from_csv(raw: bytes, import_type: str) -> list[tuple[int, dict[str, str]]]:
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
@@ -243,13 +249,7 @@ async def _read_rows(file: UploadFile, import_type: str) -> list[tuple[int, dict
 
     reader = csv.DictReader(io.StringIO(text))
     headers = [(name or "").strip() for name in (reader.fieldnames or [])]
-    required = TEMPLATES[import_type]["headers"]
-    missing = [name for name in required if name not in headers]
-    if missing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"CSV 缺少必需列：{'、'.join(missing)}（请下载模板对照）",
-        )
+    _check_headers(headers, import_type, "CSV")
 
     rows: list[tuple[int, dict[str, str]]] = []
     for line_number, raw_row in enumerate(reader, start=2):
@@ -264,6 +264,87 @@ async def _read_rows(file: UploadFile, import_type: str) -> list[tuple[int, dict
     if not rows:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="CSV 没有数据行")
     return rows
+
+
+def _cell_text(value: object) -> str:
+    """xlsx 单元格统一转字符串：整数值的浮点去掉 .0，日期转文本。"""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "TRUE" if value else "FALSE"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+    return str(value).strip()
+
+
+def _rows_from_xlsx(raw: bytes, import_type: str) -> list[tuple[int, dict[str, str]]]:
+    try:
+        workbook = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    except Exception as exc:  # noqa: BLE001 - 损坏文件统一提示
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="无法解析 xlsx 文件，请确认文件为 Excel 格式",
+        ) from exc
+
+    try:
+        sheet = workbook.worksheets[0] if workbook.worksheets else None
+        if sheet is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="xlsx 没有工作表"
+            )
+
+        iterator = sheet.iter_rows(values_only=True)
+        header_row = next(iterator, None)
+        if header_row is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="xlsx 没有数据行"
+            )
+
+        headers = [_cell_text(cell) for cell in header_row]
+        _check_headers([name for name in headers if name], import_type, "xlsx")
+
+        rows: list[tuple[int, dict[str, str]]] = []
+        for line_number, values in enumerate(iterator, start=2):
+            row: dict[str, str] = {}
+            for index, header in enumerate(headers):
+                if not header:
+                    continue
+                cell = values[index] if index < len(values) else None
+                row[header] = _cell_text(cell)
+            if not any(row.values()):
+                continue
+            rows.append((line_number, row))
+    finally:
+        workbook.close()
+
+    if not rows:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="xlsx 没有数据行")
+    return rows
+
+
+async def _read_rows(file: UploadFile, import_type: str) -> list[tuple[int, dict[str, str]]]:
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="文件为空")
+    if len(raw) > MAX_FILE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="文件超过 5MB 限制"
+        )
+
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix == ".xlsx":
+        return _rows_from_xlsx(raw, import_type)
+    if suffix in {"", ".csv"}:
+        return _rows_from_csv(raw, import_type)
+
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="仅支持 .csv 或 .xlsx 文件",
+    )
 
 
 @router.get("/imports/templates/{import_type}.csv", summary="下载导入模板")
