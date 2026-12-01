@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.ai.errors import LLMError
 from app.api import (
@@ -61,6 +62,14 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+)
+
+# 真实生图落盘目录：通过静态路由对外提供（前端直接使用 Asset.url）
+settings.assets_files_dir.mkdir(parents=True, exist_ok=True)
+app.mount(
+    "/api/assets-files",
+    StaticFiles(directory=str(settings.assets_files_dir)),
+    name="assets-files",
 )
 
 

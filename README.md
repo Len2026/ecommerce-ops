@@ -1,9 +1,9 @@
-# 电商运营助手（M8 · 真文本模型）
+# 电商运营助手（M9 · 真生图）
 
 面向电商运营团队的单品经营工作台，围绕一个商品走完闭环：
 **建档与竞品录入 → 智能诊断 → 创意方案 → 异步素材制作与审核 → 投放建议与人工确认 → 经营数据回填 → 复盘报告 → 行动项转入下一轮诊断**。
 
-一期交付（M1–M7）已完整可跑；二期 M8 起文本生成支持真实千问模型（`AI_MODE=real`），生图/生视频与投放仍不接真实平台。
+一期交付（M1–M7）已完整可跑；二期 M8 文本生成接入真实千问（`AI_MODE=real`），M9 图片素材接入真实万相（`ASSET_MODE=real`）；生视频与投放仍不接真实平台。
 
 - 精简施工图：`SPEC.md`（含第 13 节「决策记录」）
 - 里程碑：`TASKS.md`
@@ -17,7 +17,7 @@
 | 后端 | Python 3.11+ / FastAPI，REST 前缀 `/api` |
 | 数据库 | SQLite 单文件（SQLAlchemy，表结构按可迁移 PostgreSQL 设计） |
 | 异步任务 | 进程内队列 + 任务表 + 前端 2 秒轮询（无 Redis / Celery） |
-| AI | M8 起文本生成支持真实千问（`AI_MODE=real`）；默认 mock，接口签名不变 |
+| AI | M8 文本生成支持真实千问；M9 图片素材支持真实万相；默认 mock，接口签名不变 |
 
 ## 启动方式
 
@@ -72,6 +72,36 @@ npm run dev
   - 投放素材组合：模型只能从服务端给的「已审核通过且未归档」清单里选 asset_id，服务端落库前再过滤一次并回填 url；
   - 复盘：商品/诊断/素材/投放/经营数据与对比表由服务端计算，模型只生成「归因」与「行动项」，避免编造数字；
   - 真实调用耗时通常 5–20 秒，接口同步等待，前端无需改动。
+
+## 真实生图（M9）
+
+图片素材任务支持通义万相文生图（DashScope 异步任务接口）。
+
+### 切换方式
+
+1. `backend/.env` 增加：
+   ```
+   ASSET_MODE=real
+   DASHSCOPE_API_KEY=sk-你的key
+   ```
+2. 「系统配置」页的「生图接口占位」参数在 M9 起真实生效：
+   - base_url 填 DashScope **API 根地址**（默认 `https://dashscope.aliyuncs.com`，不要带 `/api/v1`）；
+   - model 填控制台已开通的万相模型（默认 `wanx-v1`）；
+   - timeout / retry 用于提交、轮询、下载的 HTTP 重试。
+3. 重启后端。`ASSET_MODE` 非法值会直接启动失败。
+
+### 行为约定
+
+- `ASSET_MODE=mock`（默认）：与 M4 完全一致，本地 SVG 占位图，四条状态机路径不变。
+- `ASSET_MODE=real`：
+  - 仅 `image` 任务走万相；`video_script` 任务仍走 Mock 执行器（产出占位图）。
+  - 提交流程：关联方案存在时用方案的构图/文案/卖点/视觉建议拼 prompt，否则用商品 + 最新诊断卖点；提交后把服务商 `task_id` 存进 `asset_tasks.provider_task_id`。
+  - 轮询映射：`PENDING → pending`、`RUNNING → running`、`SUCCEEDED → succeeded`、`FAILED → failed`；`CANCELED → cancelled`；未知状态保持 running。
+  - 成功后下载图片到 `backend/data/assets_files/`（Git 忽略），`Asset.url` 为 `/api/assets-files/<文件名>`，由 FastAPI 静态路由对外提供。
+  - 超时沿用队列 `timeout_seconds`；服务商错误写入 `task.error`；失败/超时重试会清空 `provider_task_id` 重新提交。
+  - 重启恢复：running 任务按一期规则标失败可重试；若中断时本地仍是 pending 且已有 `provider_task_id`，重新入队后会继续轮询而不是重复提交。
+  - 取消：本地置 cancelled 后停止轮询，服务商侧任务不主动取消（可在其控制台查看）。
+- 新增列 `asset_tasks.provider_task_id` 由启动时的轻量迁移自动补齐，无需手工改库。
 
 ## 场景 1 演示脚本（防晒衣 · 端到端）
 
@@ -162,10 +192,11 @@ npm run dev
   - `real_generators.py`：真实千问调用与结果后处理（延迟导入，mock 不加载 openai）；
   - `llm_client.py`：DashScope 调用 / JSON 解析 / 重试 / 错误分类；
   - `prompts.py`、`contracts.py`、`context.py`、`errors.py`：四场景 prompt、结构契约、上下文整形、异常类型。
-- `backend/app/task_runner.py`：进程内队列 + 工作线程 + 任务表，`pending -> running -> succeeded|failed|timeout|cancelled`；超时秒数取配置页 `queue_params.timeout_seconds`（兜底环境变量），后台每秒扫描 + 查询时惰性判断；成功写入 `assets`（本地 SVG 占位图）。
+- `backend/app/task_runner.py`：进程内队列 + 工作线程 + 任务表，`pending -> running -> succeeded|failed|timeout|cancelled`；超时秒数取配置页 `queue_params.timeout_seconds`（兜底环境变量），后台每秒扫描 + 查询时惰性判断；mock 模式成功写入 `assets`（本地 SVG 占位图），real 模式图片走 `wanx_client` 并落盘到 `data/assets_files`。
+- `backend/app/wanx_client.py`：万相异步生图客户端（提交 / 轮询 / 下载），只由 `ASSET_MODE=real` 的 image 任务调用。
 - 经营数据：一条记录 = 一个周期汇总；CTR / CVR 由后端计算（百分比），**ROI 为回填项**（本系统不产生真实投放消耗，无法推导）。
 - 投放模块只落库建议与审批记录，无任何外部广告平台调用与扣费逻辑。
-- 二期剩余：M9 真生图（万相）、M10 登录权限、M11 xlsx 导入、M12 库存流水/规格映射/场景 2。
+- 二期剩余：M10 登录权限、M11 xlsx 导入、M12 库存流水/规格映射/场景 2。
 
 ## 数据表
 

@@ -190,6 +190,8 @@ class AssetTask(Base):
     result_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 真实生图服务商任务 id（仅 ASSET_MODE=real 的 image 任务使用）
+    provider_task_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     # 演示开关：Mock 失败 / Mock 超时，重试时自动清除
     force_fail: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     force_timeout: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
@@ -43,8 +43,20 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def _ensure_columns() -> None:
+    """轻量列迁移：create_all 不会给已存在的表加列，这里补齐新增字段。"""
+    inspector = inspect(engine)
+    if "asset_tasks" not in inspector.get_table_names():
+        return
+    existing = {column["name"] for column in inspector.get_columns("asset_tasks")}
+    if "provider_task_id" not in existing:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE asset_tasks ADD COLUMN provider_task_id VARCHAR(128)"))
+
+
 def init_db() -> None:
-    """导入模型后建表（M0 只有 Shop / Product / SKU / Competitor）。"""
+    """导入模型后建表，并补齐后加字段。"""
     from app import models  # noqa: F401  确保模型注册到 Base.metadata
 
     Base.metadata.create_all(bind=engine)
+    _ensure_columns()

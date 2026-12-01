@@ -140,6 +140,7 @@ def retry_task(task_id: int, db: Session = Depends(get_db)) -> AssetTaskOut:
     task.progress = 0
     task.error = None
     task.result_url = None
+    task.provider_task_id = None
     task.retry_count += 1
     task.force_fail = False
     task.force_timeout = False

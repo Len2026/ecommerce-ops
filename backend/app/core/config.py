@@ -40,10 +40,21 @@ class Settings:
     # 文本生成模式：mock（默认）/ real；非法值启动即报错，不静默降级
     ai_mode: str = os.getenv("AI_MODE", "mock").strip().lower()
 
+    # 素材执行器模式：mock（默认）/ real；real 时仅 image 走万相，video_script 仍走 Mock
+    asset_mode: str = os.getenv("ASSET_MODE", "mock").strip().lower()
+
+    # 真实生图落盘目录（Git 忽略；通过静态路由对外提供访问）
+    assets_files_dir: Path = DATA_DIR / "assets_files"
+
 
 settings = Settings()
 
 if settings.ai_mode not in {"mock", "real"}:
     raise RuntimeError(
         f"AI_MODE 只能为 mock 或 real，当前值：{settings.ai_mode!r}（请检查 backend/.env）"
+    )
+
+if settings.asset_mode not in {"mock", "real"}:
+    raise RuntimeError(
+        f"ASSET_MODE 只能为 mock 或 real，当前值：{settings.asset_mode!r}（请检查 backend/.env）"
     )
