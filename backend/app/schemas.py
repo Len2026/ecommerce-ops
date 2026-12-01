@@ -233,6 +233,7 @@ class AssetTaskOut(BaseModel):
     result_url: str | None = None
     error: str | None = None
     retry_count: int
+    provider_task_id: str | None = None
     created_at: datetime
     updated_at: datetime
 

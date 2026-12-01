@@ -106,6 +106,7 @@ def asset_task_out(task: AssetTask) -> AssetTaskOut:
         result_url=task.result_url,
         error=task.error,
         retry_count=task.retry_count,
+        provider_task_id=task.provider_task_id,
         created_at=task.created_at,
         updated_at=task.updated_at,
     )
