@@ -86,7 +86,7 @@ npm run dev
    ```
 2. 「系统配置」页的「生图接口占位」参数在 M9 起真实生效：
    - base_url 填 DashScope **API 根地址**（默认 `https://dashscope.aliyuncs.com`，不要带 `/api/v1`）；
-   - model 填控制台已开通的万相模型（默认 `wanx-v1`）；
+   - model 决定服务商分支：`qwen-image` 开头走同步接口（`multimodal-generation/generation`），`wanx` 开头走万相异步接口；其他前缀任务直接失败并提示「不支持的生图模型」；
    - timeout / retry 用于提交、轮询、下载的 HTTP 重试。
 3. 重启后端。`ASSET_MODE` 非法值会直接启动失败。
 

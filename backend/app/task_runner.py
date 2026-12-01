@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import asset_prompt, config_store, wanx_client
+from app import asset_prompt, config_store, qwen_image_client, wanx_client
 from app.core.config import settings
 from app.db import SessionLocal
 from app.models import Asset, AssetTask
@@ -148,6 +148,17 @@ def _run_real_image_task(db: Session, task: AssetTask) -> None:
     started = time.monotonic()
 
     try:
+        # 按配置 model 前缀分发：qwen-image 走同步分支，wanx 走原异步逻辑
+        model = str(wanx_client.load_image_config().get("model") or "")
+        if model.startswith("qwen-image"):
+            _run_qwen_image_task(db, task, timeout_seconds, started)
+            return
+        if not model.startswith("wanx"):
+            task.status = "failed"
+            task.error = f"不支持的生图模型：{model}"
+            db.commit()
+            return
+
         if not task.provider_task_id:
             prompt = asset_prompt.build_image_prompt(db, task)
             task.status = "running"
@@ -228,6 +239,55 @@ def _run_real_image_task(db: Session, task: AssetTask) -> None:
         task.status = "failed"
         task.error = str(exc)
         db.commit()
+
+
+def _run_qwen_image_task(
+    db: Session, task: AssetTask, timeout_seconds: int, started: float
+) -> None:
+    """qwen-image 同步分支：一次请求直接拿图片地址。
+
+    同步接口没有服务商任务 id，provider_task_id 存 request_id 便于排查；
+    下载落盘、Asset 落库、超时与取消判定沿用万相分支的机制。
+    """
+    prompt = asset_prompt.build_image_prompt(db, task)
+    task.status = "running"
+    task.progress = 30
+    task.error = None
+    db.commit()
+
+    result = qwen_image_client.generate_image(prompt)
+
+    db.refresh(task)
+    if task.status in {"cancelled", "timeout", "failed"}:
+        return
+
+    task.provider_task_id = result.get("request_id") or None
+    task.progress = 85
+    db.commit()
+
+    if time.monotonic() - started > timeout_seconds:
+        task.status = "timeout"
+        task.error = f"生图超时：执行超过 {timeout_seconds} 秒未完成"
+        db.commit()
+        return
+
+    path = wanx_client.download_image(result["image_url"], settings.assets_files_dir, task.id)
+    url = f"/api/assets-files/{path.name}"
+    task.status = "succeeded"
+    task.progress = 100
+    task.result_url = url
+    db.add(
+        Asset(
+            product_id=task.product_id,
+            task_id=task.id,
+            url=url,
+            tags=[],
+            review_status="pending",
+            is_archived=False,
+        )
+    )
+    db.commit()
+    logger.info("qwen-image 任务 %s 成功，文件=%s", task.id, path.name)
 
 
 def _worker_loop() -> None:
