@@ -16,11 +16,17 @@ const emit = defineEmits<{ (e: 'edit'): void }>()
       <el-descriptions-item label="商品名称">{{ product.name }}</el-descriptions-item>
       <el-descriptions-item label="所属店铺">{{ product.shop_name ?? '-' }}</el-descriptions-item>
       <el-descriptions-item label="品类">{{ product.category }}</el-descriptions-item>
-      <el-descriptions-item label="售价">{{ formatMoney(product.price) }}</el-descriptions-item>
+      <el-descriptions-item label="售价">
+        <span class="price-text">{{ formatMoney(product.price) }}</span>
+      </el-descriptions-item>
       <el-descriptions-item label="状态">
-        <el-tag :type="product.status === 'on_sale' ? 'success' : 'info'" effect="plain">
+        <span
+          class="status-pill"
+          :class="product.status === 'on_sale' ? 'is-live' : 'is-paused'"
+        >
+          <i class="status-dot" />
           {{ PRODUCT_STATUS_TEXT[product.status] ?? product.status }}
-        </el-tag>
+        </span>
       </el-descriptions-item>
       <el-descriptions-item label="SKU 数量">{{ product.skus.length }}</el-descriptions-item>
       <el-descriptions-item label="主推 SKU 说明" :span="3">

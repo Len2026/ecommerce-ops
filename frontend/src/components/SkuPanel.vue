@@ -108,7 +108,9 @@ async function remove(row: Sku) {
       <el-table-column prop="stock" label="库存" width="90" />
       <el-table-column prop="stock_threshold" label="预警阈值" width="100" />
       <el-table-column label="售价" width="120">
-        <template #default="{ row }">{{ formatMoney(row.price) }}</template>
+        <template #default="{ row }">
+          <span class="price-text">{{ formatMoney(row.price) }}</span>
+        </template>
       </el-table-column>
       <el-table-column label="库存状态" width="110">
         <template #default="{ row }">

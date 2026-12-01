@@ -39,8 +39,12 @@ async function logout() {
 <template>
   <el-container class="app-shell">
     <el-header class="app-header">
-      <span class="app-title">电商运营助手</span>
-      <el-tag type="info" effect="plain">M10 · 登录鉴权</el-tag>
+      <div class="brand">
+        <span class="brand-mark">OPS</span>
+        <span class="app-title">电商运营助手</span>
+        <span class="brand-sub">COMMERCE COCKPIT</span>
+      </div>
+      <el-tag class="version-tag" effect="plain">M12</el-tag>
       <template v-if="!isLogin">
         <el-menu
           :default-active="activeMenu"
@@ -56,13 +60,17 @@ async function logout() {
       </template>
       <div class="app-spacer" />
       <el-space v-if="!isLogin && user">
-        <el-tag :type="user.role === 'admin' ? 'warning' : 'info'" size="small" effect="plain">
-          {{ user.display_name }}（{{ roleText }}）
-        </el-tag>
-        <el-button size="small" @click="logout">退出登录</el-button>
+        <div class="user-capsule" :class="{ 'is-admin': user.role === 'admin' }">
+          <span class="user-avatar">{{ user.display_name.slice(0, 1) }}</span>
+          <span class="user-meta">
+            <span class="user-name">{{ user.display_name }}</span>
+            <span class="user-role">{{ roleText }}</span>
+          </span>
+        </div>
+        <el-button size="small" class="logout-button" @click="logout">退出登录</el-button>
       </el-space>
     </el-header>
-    <el-main>
+    <el-main class="app-main">
       <RouterView />
     </el-main>
   </el-container>
@@ -74,23 +82,128 @@ async function logout() {
 }
 
 .app-header {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid var(--el-border-color-light);
-  background: var(--el-bg-color);
+  gap: 14px;
+  padding: 0 24px;
+  height: 64px;
+  background: rgba(11, 18, 32, 0.86);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--cockpit-line);
+}
+
+.app-header::after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 106, 0, 0.8), rgba(255, 138, 0, 0.35), transparent);
+  opacity: 0.75;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.brand-mark {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--cockpit-primary);
+  border: 1px solid rgba(255, 106, 0, 0.45);
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: rgba(255, 106, 0, 0.1);
+}
+
+.app-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  background: var(--cockpit-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 22px rgba(255, 106, 0, 0.25);
+}
+
+.brand-sub {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--cockpit-muted);
+}
+
+.version-tag {
+  border-color: var(--cockpit-line-strong);
+  color: var(--cockpit-muted);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .app-nav {
-  border-bottom: none;
+  border-bottom: none !important;
 }
 
 .app-spacer {
   flex: 1;
 }
 
-.app-title {
-  font-size: 16px;
+.user-capsule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--cockpit-line-strong);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.user-capsule.is-admin {
+  border-color: rgba(255, 106, 0, 0.45);
+  background: rgba(255, 106, 0, 0.1);
+  box-shadow: 0 0 14px rgba(255, 106, 0, 0.18);
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--cockpit-gradient);
+}
+
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.user-name {
+  font-size: 12px;
   font-weight: 600;
+  color: var(--cockpit-text);
+}
+
+.user-role {
+  font-size: 10px;
+  color: var(--cockpit-muted);
+}
+
+.logout-button {
+  border-color: var(--cockpit-line-strong);
+  color: var(--cockpit-text-soft);
+  background: transparent;
+}
+
+.app-main {
+  padding: 20px 24px 32px;
 }
 </style>

@@ -56,6 +56,12 @@ function formatMoney(value: number): string {
   <el-empty v-if="points.length === 0" description="还没有经营数据，去商品工作台 C 区回填后可看到走势" :image-size="80" />
   <div v-else class="chart-wrap">
     <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" class="chart" role="img" aria-label="经营指标走势">
+      <defs>
+        <linearGradient id="gmv-bar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ff8a00" />
+          <stop offset="100%" stop-color="#ff5000" />
+        </linearGradient>
+      </defs>
       <line
         v-for="tick in ticks"
         :key="tick.y"
@@ -63,7 +69,7 @@ function formatMoney(value: number): string {
         :y1="tick.y"
         :x2="WIDTH - PADDING.right"
         :y2="tick.y"
-        stroke="#ebeef5"
+        stroke="rgba(255,255,255,.08)"
         stroke-width="1"
       />
       <text
@@ -85,8 +91,8 @@ function formatMoney(value: number): string {
           :width="bar.width"
           :height="bar.height"
           rx="4"
-          fill="#409eff"
-          fill-opacity="0.85"
+          fill="url(#gmv-bar)"
+          fill-opacity="0.95"
         >
           <title>
             {{ bar.point.product_name }} · {{ bar.point.period_note }}｜GMV

@@ -104,7 +104,9 @@ async function remove(row: Competitor) {
     <el-table :data="competitors" stripe empty-text="还没有录入竞品">
       <el-table-column prop="name" label="竞品名称" min-width="180" />
       <el-table-column label="售价" width="120">
-        <template #default="{ row }">{{ formatMoney(row.price) }}</template>
+        <template #default="{ row }">
+          <span class="price-text">{{ formatMoney(row.price) }}</span>
+        </template>
       </el-table-column>
       <el-table-column prop="selling_points" label="核心卖点" min-width="220" show-overflow-tooltip />
       <el-table-column prop="notes" label="备注 / 痛点" min-width="200" show-overflow-tooltip />

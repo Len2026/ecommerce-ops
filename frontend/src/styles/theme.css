@@ -1,0 +1,345 @@
+/* 深色电商数据驾驶舱主题：全局令牌 + Element Plus 深色覆盖（只改样式） */
+
+:root {
+  --cockpit-bg: #0b1220;
+  --cockpit-panel: #131e33;
+  --cockpit-panel-deep: #0f1a2e;
+  --cockpit-line: rgba(255, 255, 255, 0.08);
+  --cockpit-line-strong: rgba(255, 255, 255, 0.14);
+  --cockpit-text: #e8eef9;
+  --cockpit-text-soft: #c7d2e3;
+  --cockpit-muted: #8b9ab3;
+  --cockpit-primary: #ff6a00;
+  --cockpit-primary-deep: #ff5000;
+  --cockpit-primary-light: #ff8a00;
+  --cockpit-gradient: linear-gradient(135deg, #ff5000 0%, #ff8a00 100%);
+  --cockpit-success: #00c48c;
+  --cockpit-info: #3b82f6;
+  --cockpit-danger: #ff4d4f;
+  --cockpit-price: #ff4d2e;
+  --cockpit-radius: 12px;
+  --cockpit-shadow: 0 10px 30px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+  --cockpit-glow: 0 0 24px rgba(255, 106, 0, 0.22);
+}
+
+html.dark {
+  color-scheme: dark;
+  --el-color-primary: #ff6a00;
+  --el-color-primary-light-3: #ff8a3d;
+  --el-color-primary-light-5: #ffa766;
+  --el-color-primary-light-7: #ffc496;
+  --el-color-primary-light-8: #3a2410;
+  --el-color-primary-light-9: #2a1b0d;
+  --el-color-primary-dark-2: #e65f00;
+  --el-color-success: #00c48c;
+  --el-color-info: #3b82f6;
+  --el-color-warning: #ff8a00;
+  --el-color-danger: #ff4d4f;
+  --el-bg-color: #131e33;
+  --el-bg-color-page: #0b1220;
+  --el-bg-color-overlay: #16223a;
+  --el-fill-color-blank: #0f1a2e;
+  --el-fill-color-light: rgba(255, 255, 255, 0.05);
+  --el-fill-color-lighter: rgba(255, 255, 255, 0.035);
+  --el-fill-color-dark: rgba(255, 255, 255, 0.08);
+  --el-border-color: rgba(255, 255, 255, 0.12);
+  --el-border-color-light: rgba(255, 255, 255, 0.08);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.06);
+  --el-text-color-primary: #e8eef9;
+  --el-text-color-regular: #c7d2e3;
+  --el-text-color-secondary: #8b9ab3;
+  --el-text-color-placeholder: #6d7d97;
+  --el-mask-color: rgba(4, 8, 16, 0.72);
+  --el-box-shadow-light: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --el-border-radius-base: 8px;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--cockpit-text);
+  background:
+    radial-gradient(1200px 520px at 12% -10%, rgba(255, 106, 0, 0.16), transparent 60%),
+    radial-gradient(900px 480px at 92% 0%, rgba(59, 130, 246, 0.12), transparent 55%),
+    var(--cockpit-bg);
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+/* 卡片与分区标题 */
+.el-card {
+  background: var(--cockpit-panel) !important;
+  border: 1px solid var(--cockpit-line) !important;
+  border-radius: var(--cockpit-radius) !important;
+  box-shadow: var(--cockpit-shadow) !important;
+}
+
+.el-card__header {
+  border-bottom: 1px solid var(--cockpit-line) !important;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+}
+
+.el-card__header > span:first-child,
+.el-card__header .section-head > span:first-child,
+.el-card__header .panel-head > span:first-child {
+  position: relative;
+  padding-left: 13px;
+  font-weight: 600;
+  color: var(--cockpit-text);
+  letter-spacing: 0.3px;
+}
+
+.el-card__header > span:first-child::before,
+.el-card__header .section-head > span:first-child::before,
+.el-card__header .panel-head > span:first-child::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--cockpit-primary-light), var(--cockpit-primary-deep));
+  box-shadow: 0 0 10px rgba(255, 106, 0, 0.65);
+}
+
+/* 主按钮渐变（排除 link / text 按钮，避免表格操作列被填充） */
+.el-button--primary:not(.is-link):not(.is-text) {
+  background: var(--cockpit-gradient) !important;
+  border: none !important;
+  box-shadow: 0 6px 18px rgba(255, 90, 0, 0.28);
+  font-weight: 600;
+}
+
+.el-button--primary:not(.is-link):not(.is-text):hover,
+.el-button--primary:not(.is-link):not(.is-text):focus {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 22px rgba(255, 90, 0, 0.38);
+}
+
+.el-button--primary.is-disabled:not(.is-link):not(.is-text),
+.el-button--primary.is-disabled:not(.is-link):not(.is-text):hover {
+  filter: saturate(0.35) brightness(0.8);
+  box-shadow: none;
+}
+
+/* 表格内操作按钮保持文字链接样式 */
+.el-button.is-link.el-button--primary {
+  color: var(--cockpit-primary);
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.el-button.is-link.el-button--danger {
+  color: var(--cockpit-danger);
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* 表格：深色表头 + hover 高亮 */
+.el-table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: var(--cockpit-panel-deep);
+  --el-table-header-text-color: #a9b7cc;
+  --el-table-text-color: var(--cockpit-text-soft);
+  --el-table-row-hover-bg-color: rgba(255, 106, 0, 0.08);
+  --el-table-border-color: rgba(255, 255, 255, 0.06);
+  --el-table-expanded-cell-bg-color: rgba(255, 255, 255, 0.02);
+}
+
+.el-table th.el-table__cell {
+  background: var(--cockpit-panel-deep) !important;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.el-table td.el-table__cell,
+.el-table th.el-table__cell.is-leaf {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
+  background: rgba(255, 255, 255, 0.018) !important;
+}
+
+/* 表单控件 */
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner,
+.el-input-number .el-input__wrapper {
+  background: var(--cockpit-panel-deep) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset !important;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-textarea__inner:focus {
+  box-shadow: 0 0 0 1px var(--cockpit-primary) inset !important;
+}
+
+/* 弹窗 / 下拉 / 消息 */
+.el-dialog,
+.el-message-box,
+.el-drawer {
+  background: var(--cockpit-panel) !important;
+  border: 1px solid var(--cockpit-line) !important;
+  border-radius: 14px !important;
+}
+
+.el-popper.is-light,
+.el-select__popper,
+.el-dropdown__popper {
+  background: var(--cockpit-panel) !important;
+  border: 1px solid var(--cockpit-line) !important;
+}
+
+/* 菜单 */
+.el-menu {
+  background: transparent !important;
+}
+
+.el-menu--horizontal > .el-menu-item {
+  color: var(--cockpit-muted);
+  border-bottom: 2px solid transparent;
+}
+
+.el-menu--horizontal > .el-menu-item.is-active {
+  color: var(--cockpit-primary) !important;
+  border-bottom-color: var(--cockpit-primary) !important;
+  background: rgba(255, 106, 0, 0.06);
+}
+
+.el-menu--horizontal > .el-menu-item:hover {
+  color: var(--cockpit-text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* 进度条：橙色渐变 */
+.el-progress-bar__inner {
+  background: linear-gradient(90deg, #ff5000, #ff8a00) !important;
+  box-shadow: 0 0 10px rgba(255, 106, 0, 0.45);
+}
+
+/* 纵向 el-space 撑满容器（导入页等） */
+.el-space--vertical {
+  display: flex;
+  width: 100%;
+}
+
+.el-space--vertical > .el-space__item {
+  width: 100%;
+}
+
+.el-button.is-disabled {
+  opacity: 0.5;
+}
+
+/* 状态胶囊（发光圆点） */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+  border: 1px solid var(--cockpit-line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--cockpit-text-soft);
+}
+
+.status-pill .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-pill.is-live {
+  color: var(--cockpit-success);
+  border-color: rgba(0, 196, 140, 0.35);
+  background: rgba(0, 196, 140, 0.08);
+}
+
+.status-pill.is-live .status-dot {
+  box-shadow: 0 0 8px var(--cockpit-success);
+}
+
+.status-pill.is-paused {
+  color: var(--cockpit-muted);
+}
+
+.status-pill.is-paused .status-dot {
+  box-shadow: 0 0 6px rgba(139, 154, 179, 0.7);
+}
+
+/* 金额 */
+.price-text {
+  color: var(--cockpit-price);
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+/* 复盘报告内数字强调 */
+.report-markdown table td {
+  font-weight: 600;
+  color: var(--cockpit-text);
+}
+
+.report-markdown table td:nth-child(3),
+.report-markdown table td:nth-child(4) {
+  color: var(--cockpit-primary);
+}
+
+/* 其他细节 */
+.el-descriptions {
+  --el-descriptions-item-bordered-label-background: var(--cockpit-panel-deep);
+}
+
+.el-descriptions__body {
+  background: transparent;
+}
+
+.el-tag {
+  border-color: var(--cockpit-line-strong);
+}
+
+.el-alert {
+  border-radius: 10px;
+}
+
+.el-divider {
+  border-color: var(--cockpit-line);
+}
+
+.el-empty__description p,
+.el-text.is-info {
+  color: var(--cockpit-muted);
+}
+
+.el-pagination {
+  --el-pagination-bg-color: transparent;
+  --el-pagination-button-bg-color: transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

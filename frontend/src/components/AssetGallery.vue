@@ -127,6 +127,12 @@ async function toggleArchive(asset: Asset) {
 <style scoped>
 .asset-card {
   margin-bottom: 16px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.asset-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 106, 0, 0.18) !important;
 }
 
 .asset-card.is-archived {
@@ -135,9 +141,11 @@ async function toggleArchive(asset: Asset) {
 
 .asset-image {
   width: 100%;
-  height: 170px;
-  border-radius: 6px;
-  background: var(--el-fill-color-light);
+  height: 220px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 30% 20%, rgba(255, 106, 0, 0.12), transparent 60%),
+    var(--el-fill-color-light);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
 .asset-meta {

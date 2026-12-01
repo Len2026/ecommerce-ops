@@ -38,7 +38,10 @@ async function submit() {
     <el-card class="login-card" shadow="never">
       <template #header>
         <div class="login-head">
-          <span class="login-title">电商运营助手</span>
+          <div>
+            <span class="login-title">电商运营助手</span>
+            <span class="login-sub">COMMERCE COCKPIT</span>
+          </div>
           <el-tag type="info" effect="plain" size="small">登录</el-tag>
         </div>
       </template>
@@ -76,14 +79,48 @@ async function submit() {
 
 <style scoped>
 .login-wrap {
-  min-height: 70vh;
+  position: relative;
+  min-height: calc(100vh - 104px);
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+}
+
+.login-wrap::before {
+  content: '';
+  position: absolute;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 106, 0, 0.28), rgba(255, 106, 0, 0.06) 45%, transparent 70%);
+  filter: blur(8px);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  pointer-events: none;
+}
+
+.login-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 1), transparent 72%);
+  pointer-events: none;
 }
 
 .login-card {
-  width: 380px;
+  position: relative;
+  z-index: 1;
+  width: 400px;
+  border: 1px solid rgba(255, 106, 0, 0.35) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 32px rgba(255, 106, 0, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)),
+    var(--cockpit-panel) !important;
 }
 
 .login-head {
@@ -93,15 +130,34 @@ async function submit() {
 }
 
 .login-title {
-  font-size: 16px;
-  font-weight: 600;
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  background: var(--cockpit-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.login-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  letter-spacing: 2.4px;
+  color: var(--cockpit-muted);
 }
 
 .login-button {
   width: 100%;
+  height: 40px;
+  font-size: 14px;
+  letter-spacing: 2px;
 }
 
 .login-tip {
   margin-top: 16px;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid var(--cockpit-line) !important;
 }
 </style>

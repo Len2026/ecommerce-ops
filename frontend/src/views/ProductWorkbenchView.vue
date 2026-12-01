@@ -62,9 +62,13 @@ onMounted(async () => {
       <el-page-header content="商品工作台" @back="router.push('/')">
         <template #extra>
           <el-space v-if="product">
-            <el-tag :type="product.status === 'on_sale' ? 'success' : 'info'" effect="plain">
+            <span
+              class="status-pill"
+              :class="product.status === 'on_sale' ? 'is-live' : 'is-paused'"
+            >
+              <i class="status-dot" />
               {{ PRODUCT_STATUS_TEXT[product.status] ?? product.status }}
-            </el-tag>
+            </span>
             <el-text type="info" size="small">{{ product.shop_name }}</el-text>
           </el-space>
         </template>
