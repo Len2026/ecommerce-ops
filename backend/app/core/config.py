@@ -37,5 +37,13 @@ class Settings:
     task_timeout_seconds: int = int(os.getenv("TASK_TIMEOUT_SECONDS", "60"))
     task_max_retry: int = int(os.getenv("TASK_MAX_RETRY", "3"))
 
+    # 文本生成模式：mock（默认）/ real；非法值启动即报错，不静默降级
+    ai_mode: str = os.getenv("AI_MODE", "mock").strip().lower()
+
 
 settings = Settings()
+
+if settings.ai_mode not in {"mock", "real"}:
+    raise RuntimeError(
+        f"AI_MODE 只能为 mock 或 real，当前值：{settings.ai_mode!r}（请检查 backend/.env）"
+    )

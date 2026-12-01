@@ -6,7 +6,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
+from app.ai.errors import LLMError
 from app.api import (
     ad_plans,
     assets,
@@ -60,6 +62,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(LLMError)
+async def llm_error_handler(_request, exc: LLMError) -> JSONResponse:
+    """AI 生成失败统一 502；其他异常照常交由 FastAPI 默认处理。"""
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
 
 app.include_router(health.router, prefix=settings.api_prefix)
 app.include_router(dashboard.router, prefix=settings.api_prefix)

@@ -1,8 +1,6 @@
-"""AI 内容生成服务（一期全部 Mock）。
+"""一期 Mock 生成器：逻辑与一期 ai_service.py 完全一致，仅把共用 helper 移到 context。
 
-MOCK：本模块用模板 + 当前商品/竞品的真实字段拼装结构化假数据，不接任何真实大模型，
-不要求 API Key。二期只需把 generate_* 内部替换为真实 LLM 调用，返回结构保持不变，
-前端与表结构都不用改。
+MOCK：模板 + 当前商品/竞品/诊断/素材/经营数据拼装，不接真实模型。
 """
 
 from __future__ import annotations
@@ -11,25 +9,21 @@ import random
 import time
 from datetime import datetime
 
+from app.ai.context import (
+    _audience_brief,
+    _context_of,
+    _money,
+    _selling_points_of,
+    _split_note,
+)
 from app.models import AdPlan, Asset, Competitor, CreativePlan, Diagnosis, MetricRecord, Product
 
 MOCK_DELAY_RANGE = (0.5, 1.0)
 
 
-def _money(value: float) -> str:
-    return f"¥{value:.2f}"
-
-
-def _split_note(note: str | None) -> list[str]:
-    if not note:
-        return []
-    normalized = note.replace("、", "/").replace("，", "/").replace(",", "/")
-    return [part.strip() for part in normalized.split("/") if part.strip()]
-
-
 def generate_diagnosis(product: Product, competitors: list[Competitor]) -> dict:
     """生成 SPEC 6.1 要求的五块结构化诊断。"""
-    # MOCK：模拟模型推理耗时，二期替换为真实调用
+    # MOCK：模拟模型推理耗时
     time.sleep(random.uniform(*MOCK_DELAY_RANGE))
 
     price = float(product.price)
@@ -207,44 +201,9 @@ def generate_diagnosis(product: Product, competitors: list[Competitor]) -> dict:
     }
 
 
-def _selling_points_of(diagnosis: Diagnosis) -> list[str]:
-    rows = diagnosis.selling_point_matrix or []
-    points = [
-        str(row.get("selling_point", "")).strip()
-        for row in rows
-        if isinstance(row, dict)
-    ]
-    return [point for point in points if point]
-
-
-def _audience_brief(diagnosis: Diagnosis) -> str:
-    text = (diagnosis.audience or "").strip()
-    return text.split("，")[0] if text else "目标客群"
-
-
-def _context_of(product: Product, diagnosis: Diagnosis) -> dict:
-    """把商品 + 最新诊断提炼成生成创意所需的上下文。"""
-    skus = list(product.skus)
-    points = _selling_points_of(diagnosis) or _split_note(product.main_sku_note) or [product.name]
-    blockers = [str(item).strip() for item in (diagnosis.conversion_blockers or []) if item]
-    directions = [str(item).strip() for item in (diagnosis.optimization_directions or []) if item]
-    price_band = (diagnosis.price_band_analysis or "").strip()
-    return {
-        "price": float(product.price),
-        "main_point": points[0],
-        "second_point": points[1] if len(points) > 1 else points[0],
-        "audience": _audience_brief(diagnosis),
-        "blocker": blockers[0] if blockers else "详情页缺少可视化证据",
-        "direction": directions[0] if directions else f"聚焦「{points[0]}」单点打透",
-        "price_band": price_band.split("。")[0] if price_band else "",
-        "sku_count": len(skus),
-        "first_spec": skus[0].spec_name if skus else "标准款",
-    }
-
-
 def generate_image_plans(product: Product, diagnosis: Diagnosis) -> list[dict]:
     """生成 ≥3 组差异化主图方案（SPEC 6.2）。"""
-    # MOCK：模板 + 商品/诊断字段拼装，二期替换为真实多模态模型调用
+    # MOCK：模板 + 商品/诊断字段拼装
     time.sleep(random.uniform(*MOCK_DELAY_RANGE))
     ctx = _context_of(product, diagnosis)
     price_text = _money(ctx["price"])
@@ -573,7 +532,7 @@ def generate_ad_plan(
 
 def generate_video_scripts(product: Product, diagnosis: Diagnosis) -> list[dict]:
     """生成 ≥3 套差异化短视频脚本（SPEC 6.3）。"""
-    # MOCK：模板 + 商品/诊断字段拼装，二期替换为真实模型调用
+    # MOCK：模板 + 商品/诊断字段拼装
     time.sleep(random.uniform(*MOCK_DELAY_RANGE))
     ctx = _context_of(product, diagnosis)
     price_text = _money(ctx["price"])

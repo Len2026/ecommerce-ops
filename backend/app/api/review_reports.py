@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app import ai_service
+from app import ai as ai_service
 from app.api.serializers import diagnosis_out, review_report_out
 from app.db import get_db
 from app.models import AdPlan, Asset, CreativePlan, Diagnosis, MetricRecord, Product, ReviewReport
