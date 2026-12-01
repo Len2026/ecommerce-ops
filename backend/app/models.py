@@ -14,6 +14,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -96,6 +97,59 @@ class SKU(Base):
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("0"))
 
     product: Mapped["Product"] = relationship(back_populates="skus")
+    movements: Mapped[list["StockMovement"]] = relationship(
+        back_populates="sku", cascade="all, delete-orphan", passive_deletes=True
+    )
+    platform_mappings: Mapped[list["SkuPlatformMapping"]] = relationship(
+        back_populates="sku", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class StockMovement(Base):
+    """库存流水：SKU 创建 / 手动改库存 / 导入时在同一事务内写入。
+
+    期初（seed 示例数据）不写流水，理由见 SPEC 第 13 节决策。
+    """
+
+    __tablename__ = "stock_movements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sku_id: Mapped[int] = mapped_column(
+        ForeignKey("skus.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    delta: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    stock_before: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    stock_after: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # create / manual / import / adjust
+    reason: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
+    operator: Mapped[str] = mapped_column(String(64), nullable=False, default="system")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    sku: Mapped["SKU"] = relationship(back_populates="movements")
+
+
+class SkuPlatformMapping(Base):
+    """SKU 平台规格映射：同一 SKU 同平台唯一，同一平台下外部编码唯一。"""
+
+    __tablename__ = "sku_platform_mappings"
+    __table_args__ = (
+        UniqueConstraint("sku_id", "platform", name="uq_sku_platform"),
+        UniqueConstraint("platform", "platform_spec_name", name="uq_platform_spec_name"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sku_id: Mapped[int] = mapped_column(
+        ForeignKey("skus.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    platform: Mapped[str] = mapped_column(String(32), nullable=False)
+    platform_spec_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+    sku: Mapped["SKU"] = relationship(back_populates="platform_mappings")
 
 
 class Competitor(Base):

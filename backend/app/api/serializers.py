@@ -13,6 +13,8 @@ from app.models import (
     ReviewReport,
     Shop,
     SKU,
+    SkuPlatformMapping,
+    StockMovement,
 )
 from app.schemas import (
     AdPlanOut,
@@ -21,11 +23,13 @@ from app.schemas import (
     CreativePlanOut,
     DiagnosisOut,
     MetricRecordOut,
+    PlatformMappingOut,
     ProductDetailOut,
     ProductOut,
     ReviewReportOut,
     SKUOut,
     ShopOut,
+    StockMovementOut,
 )
 
 
@@ -39,6 +43,29 @@ def shop_out(shop: Shop, product_count: int = 0) -> ShopOut:
     )
 
 
+def platform_mapping_out(mapping: SkuPlatformMapping) -> PlatformMappingOut:
+    return PlatformMappingOut(
+        id=mapping.id,
+        sku_id=mapping.sku_id,
+        platform=mapping.platform,
+        platform_spec_name=mapping.platform_spec_name,
+        created_at=mapping.created_at,
+    )
+
+
+def stock_movement_out(movement: StockMovement) -> StockMovementOut:
+    return StockMovementOut(
+        id=movement.id,
+        sku_id=movement.sku_id,
+        delta=movement.delta,
+        stock_before=movement.stock_before,
+        stock_after=movement.stock_after,
+        reason=movement.reason,
+        operator=movement.operator,
+        created_at=movement.created_at,
+    )
+
+
 def sku_out(sku: SKU) -> SKUOut:
     return SKUOut(
         id=sku.id,
@@ -48,6 +75,7 @@ def sku_out(sku: SKU) -> SKUOut:
         stock_threshold=sku.stock_threshold,
         price=float(sku.price),
         is_low_stock=sku.stock < sku.stock_threshold,
+        platform_mappings=[platform_mapping_out(item) for item in sku.platform_mappings],
     )
 
 

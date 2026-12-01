@@ -67,6 +67,32 @@ class SKUOut(BaseModel):
     stock_threshold: int
     price: float
     is_low_stock: bool = False
+    platform_mappings: list["PlatformMappingOut"] = []
+
+
+# ---------- 库存流水与平台映射 ----------
+class StockMovementOut(BaseModel):
+    id: int
+    sku_id: int
+    delta: int
+    stock_before: int
+    stock_after: int
+    reason: str
+    operator: str
+    created_at: datetime
+
+
+class PlatformMappingCreate(BaseModel):
+    platform: str = Field(min_length=1, max_length=32)
+    platform_spec_name: str = Field(min_length=1, max_length=128)
+
+
+class PlatformMappingOut(BaseModel):
+    id: int
+    sku_id: int
+    platform: str
+    platform_spec_name: str
+    created_at: datetime
 
 
 # ---------- 竞品 ----------

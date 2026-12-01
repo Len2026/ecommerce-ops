@@ -44,6 +44,7 @@ def seed_if_empty(db: Session) -> bool:
     if db.scalar(select(func.count()).select_from(Shop)):
         return False
 
+    # 期初示例数据直接写库，不生成库存流水（只有 API 创建/修改/导入才落流水）
     shop = Shop(name="示例服饰店", platform="淘宝")
     db.add(shop)
     db.flush()

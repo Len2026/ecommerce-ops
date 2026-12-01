@@ -9,10 +9,12 @@ import AssetWorkshop from '../components/AssetWorkshop.vue'
 import CompetitorPanel from '../components/CompetitorPanel.vue'
 import CreativeWorkshop from '../components/CreativeWorkshop.vue'
 import DiagnosisBoard from '../components/DiagnosisBoard.vue'
+import PlatformMappingPanel from '../components/PlatformMappingPanel.vue'
 import ProductFormDialog from '../components/ProductFormDialog.vue'
 import ProductProfileCard from '../components/ProductProfileCard.vue'
 import ReviewPanel from '../components/ReviewPanel.vue'
 import SkuPanel from '../components/SkuPanel.vue'
+import StockMovementPanel from '../components/StockMovementPanel.vue'
 import { PRODUCT_STATUS_TEXT } from '../utils/format'
 
 const route = useRoute()
@@ -84,6 +86,18 @@ onMounted(async () => {
         :skus="product.skus"
         @changed="loadProduct"
       />
+    </el-card>
+
+    <el-card shadow="never">
+      <template #header><span>A 区 · 库存流水与平台映射</span></template>
+      <el-row v-if="product" :gutter="24">
+        <el-col :xs="24" :lg="12">
+          <StockMovementPanel :skus="product.skus" />
+        </el-col>
+        <el-col :xs="24" :lg="12">
+          <PlatformMappingPanel :skus="product.skus" />
+        </el-col>
+      </el-row>
     </el-card>
 
     <el-card shadow="never">

@@ -19,8 +19,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.metrics import _ctr, _cvr
+from app.auth import get_current_user
 from app.db import get_db
-from app.models import MetricRecord, Product, SKU, Shop
+from app.inventory import record_stock_movement
+from app.models import MetricRecord, Product, SKU, Shop, User
 from app.schemas import (
     ImportCommitOut,
     ImportErrorRow,
@@ -403,6 +405,7 @@ async def commit_import(
     import_type: ImportType,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ) -> ImportCommitOut:
     rows = await _read_rows(file, import_type)
     ctx = _load_context(db, import_type)
@@ -418,7 +421,18 @@ async def commit_import(
         if import_type == "product":
             db.add(Product(**data))
         elif import_type == "sku":
-            db.add(SKU(**data))
+            sku = SKU(**data)
+            db.add(sku)
+            db.flush()
+            record_stock_movement(
+                db,
+                sku_id=sku.id,
+                delta=sku.stock,
+                stock_before=0,
+                stock_after=sku.stock,
+                reason="import",
+                operator=current_user.username,
+            )
         else:
             db.add(MetricRecord(**data))
         created += 1

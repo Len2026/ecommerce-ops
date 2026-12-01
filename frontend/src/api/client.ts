@@ -119,6 +119,32 @@ export interface ProductPayload {
   status: 'on_sale' | 'paused'
 }
 
+export interface PlatformMapping {
+  id: number
+  sku_id: number
+  platform: string
+  platform_spec_name: string
+  created_at: string
+}
+
+export interface PlatformMappingPayload {
+  platform: string
+  platform_spec_name: string
+}
+
+export type StockMovementReason = 'create' | 'manual' | 'import' | 'adjust'
+
+export interface StockMovement {
+  id: number
+  sku_id: number
+  delta: number
+  stock_before: number
+  stock_after: number
+  reason: StockMovementReason
+  operator: string
+  created_at: string
+}
+
 export interface Sku {
   id: number
   product_id: number
@@ -127,6 +153,7 @@ export interface Sku {
   stock_threshold: number
   price: number
   is_low_stock: boolean
+  platform_mappings: PlatformMapping[]
 }
 
 export interface SkuPayload {
@@ -629,6 +656,18 @@ export const api = {
     platforms: () => request<PlatformCredential[]>('/settings/platforms'),
     savePlatform: (payload: PlatformCredentialPayload) =>
       request<PlatformCredential>('/settings/platforms', { method: 'POST', body: payload }),
+  },
+
+  stockMovements: {
+    list: (skuId: number) => request<StockMovement[]>(`/skus/${skuId}/movements`),
+  },
+
+  platformMappings: {
+    list: (skuId: number) => request<PlatformMapping[]>(`/skus/${skuId}/mappings`),
+    create: (skuId: number, payload: PlatformMappingPayload) =>
+      request<PlatformMapping>(`/skus/${skuId}/mappings`, { method: 'POST', body: payload }),
+    remove: (id: number) =>
+      request<{ ok: boolean }>(`/platform-mappings/${id}`, { method: 'DELETE' }),
   },
 
   competitors: {
